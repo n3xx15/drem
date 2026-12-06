@@ -57,6 +57,7 @@ The first release uses the version from `package.json`. Do not edit the version 
 - Keep `src/core` free of DOM, Electron and I/O; cover logic with tests in `tests/`.
 - Readable names over comments. Comment only what a function does when it is not obvious, or why something non-obvious is necessary. No change logs in comments.
 - Escape every user- or file-provided string with `esc()` before inserting it into HTML.
+- No user-facing text in `src/core`; throw `AppError`/`CardError` with a code. UI text always goes through `t()` and is added to every catalog in `src/ui/locales` (the i18n test enforces this).
 - No network access, remote resources, telemetry or dynamic code execution (see [SECURITY.md](SECURITY.md)).
 - Data model changes need a migration step and a test.
 - Runtime dependencies need a very good reason; prefer the platform.

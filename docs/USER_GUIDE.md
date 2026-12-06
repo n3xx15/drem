@@ -1,6 +1,6 @@
 # User guide
 
-The interface is German; menu names are quoted as they appear in the app.
+Recallo shows its interface in the Windows display language (German or English, otherwise English). Change it under *Einstellungen → Darstellung → Sprache der Oberfläche* / *Settings → Appearance → Interface language*. Menu names below are quoted in German with the English name in brackets where helpful.
 
 ## First start
 
