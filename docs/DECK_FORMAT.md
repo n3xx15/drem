@@ -1,0 +1,144 @@
+# Deck format reference
+
+Recallo imports and exports decks as JSON (`recallo.deck`), several decks as a bundle (`recallo.bundle`), vocabulary as CSV, and – for compatibility – the German format of the predecessor "Vokabeltrainer". The machine-readable definition is [`schema/deck.schema.json`](../schema/deck.schema.json).
+
+## File structure
+
+```json
+{
+  "$schema": "https://github.com/n3xx15/recallo/blob/main/schema/deck.schema.json",
+  "format": "recallo.deck",
+  "version": 1,
+  "deck": { … },
+  "cards": [ … ]
+}
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `format` | yes | Always `"recallo.deck"`. |
+| `version` | yes | Format version, currently `1`. Files with a higher version are rejected with a request to update the app. |
+| `deck` | yes | Deck metadata. |
+| `cards` | yes | List of cards. Invalid cards are skipped and reported; the rest is imported. |
+
+## Deck
+
+| Field | Required | Description |
+|---|---|---|
+| `id` | recommended | Stable identifier. Importing a file with a known deck `id` (or the same name and language) adds to / updates that deck. |
+| `name` | yes | Display name. |
+| `kind` | yes | `"language"` – learning a language; `"general"` – any other topic. |
+| `language.target` | for `language` | Language being learned (ISO 639-1). |
+| `language.native` | for `language` | Language of translations and explanations. |
+| `contentLanguage` | for `general` | Language the questions are written in (default `de`). |
+| `description`, `tags` | no | Free text / list of strings. |
+| `source` | no | Provenance: `{ "generator": "ai" \| "human" \| "mixed", "model": "…", "author": "…", "url": "…", "note": "…" }`. |
+
+Supported language codes: `ru`, `uk`, `bg`, `sr`, `el`, `de`, `en`, `fr`, `es`, `it`, `pl`, `cs`. A language deck is bound to its language pair for good.
+
+## Common card fields
+
+| Field | Description |
+|---|---|
+| `id` | Stable card id, unique within the deck. **Re-importing a card with the same id updates its content and keeps the learning progress.** Without an id, vocabulary is matched by `term` + `translation`; other types are always added. |
+| `type` | `vocab`, `choice`, `text`, `cloze` or `concept`. |
+| `tags` | List of strings. |
+| `source` | As for decks. |
+| `suspended` | `true` excludes the card from studying. |
+| `progress` | `{ "phase": 1–6, "due": "YYYY-MM-DD" \| null }` – only in exports "with progress". Omit when sharing. |
+
+Text conventions for answers: alternatives are separated by `;` (`"sprechen; reden"`), text in parentheses is optional (`"(der) Hund"`). Stress marks may be used in Cyrillic text (`вода́`); they are shown but ignored when checking answers.
+
+## Card types
+
+### `vocab`
+
+```json
+{ "id": "voda", "type": "vocab", "term": "вода́", "reading": "wadá", "translation": "Wasser",
+  "explanation": "f.; Betonung auf der 2. Silbe",
+  "examples": [{ "text": "Стака́н воды́", "reading": "stakán wadý", "translation": "ein Glas Wasser" }] }
+```
+
+`term` (correct spelling in the target language) and `translation` are required; `reading` (pronunciation), `explanation`, `accept` (further accepted spellings of the term) and `examples` are optional.
+
+### `choice`
+
+```json
+{ "id": "sec-002", "type": "choice", "question": "Welche Schutzziele bilden die CIA-Triade?",
+  "options": ["Vertraulichkeit", "Integrität", "Verfügbarkeit", "Anonymität"],
+  "answer": ["Vertraulichkeit", "Integrität", "Verfügbarkeit"],
+  "explanation": "Confidentiality, Integrity, Availability." }
+```
+
+`answer` is one option text or a list of option texts (several correct answers → learners must select all). Each answer must match an option exactly. 2–8 options. `keepOrder: true` disables shuffling.
+
+### `text`
+
+```json
+{ "id": "sec-004", "type": "text", "question": "Wofür steht die Abkürzung MFA?",
+  "answer": "Multi-Faktor-Authentifizierung", "accept": ["Mehr-Faktor-Authentifizierung", "Multi-Factor Authentication"] }
+```
+
+Short answers are typed and checked; answers longer than 60 characters or `"grading": "self"` use self-assessment. In the choice phases, answers of other `text` cards in the deck serve as options if there are enough.
+
+### `cloze`
+
+```json
+{ "id": "cloze-rad", "type": "cloze", "text": "Я {{рад}} тебя́ ви́деть.", "translation": "Ich freue mich, dich zu sehen.",
+  "hint": "froh (m.)", "options": ["рад", "ра́да", "ра́ды"] }
+```
+
+Exactly one gap in `{{ }}`. Optional `options` for the choice phases (otherwise other gaps/vocabulary of the same language are used), `accept`, `translation`, `hint`, `explanation`.
+
+### `concept`
+
+```json
+{ "id": "R05", "type": "concept", "topic": "Adjektive", "title": "Adjektive passen sich dem Geschlecht an",
+  "statement": "Adjektive enden männlich auf -ый oder -ой, weiblich auf -ая, sächlich auf -ое.",
+  "explanation": "Das Adjektiv übernimmt das Geschlecht des Nomens.",
+  "examples": [{ "text": "краси́вая сова́", "reading": "krassíwaja sawá", "translation": "schöne Eule" }],
+  "caution": "Eine Frau sagt „Я ра́да“.",
+  "exercises": [
+    { "type": "choice", "question": "Wie heißt „weißer Kater“?", "options": ["бе́лый кот", "бе́лая кот", "бе́лое кот"], "answer": "бе́лый кот" },
+    { "type": "text", "question": "Weibliche Endung von „краси́вый“?", "answer": "-ая" }
+  ] }
+```
+
+A concept is shown in full the first time it comes up; afterwards one of its `exercises` (types `choice`, `text`, `cloze` with the same fields as the card types) is asked per review, rotating. In language decks, single answers written in the target script are typed with the on-screen keyboard from phase 3 on. Without exercises the learner assesses themselves.
+
+## Bundles (several decks)
+
+Exported from a folder. Importing recreates the sub-folder structure.
+
+```json
+{
+  "format": "recallo.bundle",
+  "version": 1,
+  "name": "Sprachen",
+  "decks": [
+    { "format": "recallo.deck", "version": 1, "deck": { … }, "cards": [ … ], "folder": ["Russisch"] }
+  ]
+}
+```
+
+`folder` is the path of the deck relative to the exported folder.
+
+## CSV (vocabulary only)
+
+UTF-8 (other encodings are detected), separator `;`, `,` or tab, header row recommended:
+
+```
+term;reading;explanation;translation
+вода́;wadá;"f.; Betonung auf der 2. Silbe";Wasser
+```
+
+Fields containing the separator must be quoted. Without a header: 2 columns = `term;translation`, 3 columns = `term;reading;translation`, 4+ columns = `term;reading;explanation;translation;phase;due`. German headers (`wort;lautschrift;erklaerung;uebersetzung`) are accepted.
+
+## Legacy format
+
+Files of the predecessor "Vokabeltrainer" (`kartei`, `sprache`, `uebersetzungssprache`, `vokabeln`, `regeln`) are converted automatically: vocabulary becomes `vocab`, rules become `concept` cards with `choice` exercises.
+
+## Versioning policy
+
+- New optional fields can be added without changing `version`. Older app versions ignore them but keep them on re-export.
+- Incompatible changes increase `version`. The app always imports all older versions.

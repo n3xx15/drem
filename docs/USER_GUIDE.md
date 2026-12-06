@@ -1,0 +1,64 @@
+# User guide
+
+The interface is German; menu names are quoted as they appear in the app.
+
+## First start
+
+Recallo opens with three example decks. The sidebar shows your **Bibliothek** (folders and decks) with the number of cards due today. **Übersicht** shows totals, the distribution over the six phases and all top-level folders and decks.
+
+## Decks and folders
+
+- **New deck:** **＋** in the sidebar → *Neue Kartei*. Choose *Sprache lernen* (pick the language you learn and the language of translations – this cannot be changed later) or *Allgemeines Wissen* (any topic).
+- **New folder:** **＋** → *Neuer Ordner*, or *Unterordner* on a folder page.
+- **Move:** drag a deck or folder in the sidebar onto a folder, or onto *Hierher ziehen = oberste Ebene*. Alternatively *⋯ → Verschieben nach …*.
+- **Dissolve a folder:** *⋯ → Ordner auflösen*. Contents move one level up; nothing is deleted.
+
+## Adding cards
+
+Deck page → **Karte**. Choose the card type; required fields are marked by the absence of *(optional)*. In language decks the fields in the target language have a button for the on-screen keyboard, and your hardware keyboard types the target script directly. *Speichern & nächste* keeps the dialog open for quick entry. Double-click a card in the list to edit it, change its phase or pause it.
+
+## Studying
+
+- **Lernen** studies due cards of the current deck, folder or – on the overview – everything.
+- **Frei üben** asks cards without changing their phases.
+- **Multiple choice:** click or press `1`–`4`. With several correct answers, select all and press *Prüfen*.
+- **Copy exercise** (phases 1–2): after answering, type the shown word. Correct characters turn green, a wrong character turns red and a message tells you what was expected. The highlighted key on the on-screen keyboard is the next one to press (or ⌫ after a mistake). *Weiter* becomes available once the word is complete. This never changes the card's phase.
+- **Writing** (from phase 3): type the answer, `Enter` checks. *Doch richtig (Tippfehler)* counts a typo as correct; *Weiß ich nicht* reveals the answer.
+- **Concept cards** are shown in full the first time, then one of their exercises is asked.
+- `Esc` ends the round at any time; answers given so far are saved.
+
+## Keyboards
+
+*Einstellungen → Tastatur*:
+
+- *Deine Tastatur* – your hardware layout, used for the small labels on the on-screen keys. *Automatisch* detects it.
+- *Echte Tastatur in der Zielschrift tippen* – for Cyrillic and Greek, your keyboard types by key position (Q → й, W → ц, …).
+- *Tastaturbelegung je Sprache* – choose a layout variant where several exist. A preview shows the result.
+
+## Import, export and sharing
+
+- **Import:** *Importieren* (sidebar) or *⋯ → In diese Kartei importieren*. Supported: Recallo JSON, folder bundles, CSV, Vokabeltrainer files. The dialog shows how many cards are valid and lists errors.
+- **Share a deck:** *⋯ → Exportieren → Zum Teilen*. The file contains no learning progress.
+- **Share a folder:** folder page → *⋯ → Ordner exportieren*. One file with all decks and sub-folders.
+- **Generate decks with AI:** see [AI_DECK_GENERATION.md](AI_DECK_GENERATION.md).
+
+## Settings
+
+- **Abfrage:** until which phase multiple choice is used, copy exercise on/off, directions, answer tolerance.
+- **Lernsystem:** intervals per phase, behaviour on wrong answers, repetition within a round, cards per round.
+- **Daten & Datenschutz:** data folder, full backup and restore, version.
+
+## Backups and moving to another computer
+
+1. *Einstellungen → Sicherung exportieren* on the old computer.
+2. Install Recallo on the new computer, *Wiederherstellen …* and select the file.
+
+Automatic backups are in `%APPDATA%\Lernsystem\backups`.
+
+## FAQ
+
+**Windows or my antivirus warns about the installer.** The installer is not code-signed. Check the SHA-256 hash against `SHA256SUMS.txt` from the same release, then choose *Weitere Informationen → Trotzdem ausführen*.
+
+**What happens if I don't study for a few days?** Nothing is lost. Due cards accumulate and the oldest are asked first. Use *Maximal pro Runde* to work through them in portions.
+
+**Does Recallo need the internet?** No. It never connects to the internet.
