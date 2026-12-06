@@ -1,0 +1,73 @@
+{
+  "name": "recallo",
+  "productName": "Recallo",
+  "version": "1.0.0",
+  "description": "Offline spaced-repetition learning framework with a six-phase Leitner system",
+  "type": "module",
+  "main": "electron/main.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.mjs",
+    "pack:win": "electron-builder --win --x64 --dir",
+    "dist:win": "npm run pack:win && node scripts/installer.mjs"
+  },
+  "author": "n3xx15",
+  "build": {
+    "appId": "app.recallo.desktop",
+    "productName": "Recallo",
+    "copyright": "Recallo contributors",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**",
+      "src/**",
+      "build/icon.png",
+      "package.json",
+      "!**/*.test.js"
+    ],
+    "extraResources": [
+      {
+        "from": "examples",
+        "to": "examples"
+      },
+      {
+        "from": "schema",
+        "to": "schema"
+      }
+    ],
+    "asar": true,
+    "publish": null,
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.1.3"
+  }
+}
