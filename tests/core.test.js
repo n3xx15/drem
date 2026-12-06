@@ -90,6 +90,7 @@ test("deck files validate cards and report errors instead of failing", () => {
   const p = parseDeckFile(text, "t.json");
   assert.equal(p.cards.length, 1);
   assert.deepEqual(p.errors.map((e) => e.index), [1, 2, 3]);
+  assert.deepEqual(p.errors.map((e) => e.code), ["answerNotOption", "clozeGap", "unknownType"]);
 });
 
 test("re-import updates content but keeps progress", () => {
@@ -180,7 +181,7 @@ test("legacy German files and app data migrate", () => {
   assert.deepEqual(library.decks[0].language, { target: "ru", native: "de" });
   assert.equal(library.cards.find((c) => c.id === "c1").progress.phase, 4);
   assert.equal(library.cards.find((c) => c.id === "r1").type, "concept");
-  assert.throws(() => migrate({ schemaVersion: 99 }), /neueren Version/);
+  assert.throws(() => migrate({ schemaVersion: 99 }), (e) => e.code === "newerSchema" && e.params.version === 99);
 });
 
 test("legacy Windows-1251 files decode", () => {

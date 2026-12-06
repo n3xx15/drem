@@ -2,10 +2,11 @@ import { getCardType } from "../core/cardTypes/index.js";
 import { answersOf } from "../core/cardTypes/choice.js";
 import { filled } from "../core/cardTypes/cloze.js";
 import { esc, icon } from "./dom.js";
+import { cardTypeLabel, t } from "./i18n.js";
 
 export const TYPE_ICONS = { vocab: "vocab", choice: "choice", text: "text", cloze: "cloze", concept: "concept" };
 
-export const typeChip = (type) => `<span class="chip">${icon(TYPE_ICONS[type] ?? "deck")}${esc(getCardType(type)?.label ?? type)}</span>`;
+export const typeChip = (type) => `<span class="chip">${icon(TYPE_ICONS[type] ?? "deck")}${esc(cardTypeLabel(type))}</span>`;
 
 const reading = (r) => (r ? ` <span class="reading">[${esc(r)}]</span>` : "");
 
@@ -22,7 +23,7 @@ export function conceptHtml(c, { showTitle = true } = {}) {
     ${c.statement ? `<div class="concept-statement">${esc(c.statement)}</div>` : ""}
     ${c.explanation ? `<p class="concept-expl">${esc(c.explanation)}</p>` : ""}
     ${examplesHtml(c.examples)}
-    ${c.caution ? `<div class="callout">${icon("warn")}<div><b>Achtung:</b> ${esc(c.caution)}</div></div>` : ""}
+    ${c.caution ? `<div class="callout">${icon("warn")}<div><b>${t("concept.caution")}</b> ${esc(c.caution)}</div></div>` : ""}
   </div>`;
 }
 
@@ -45,50 +46,54 @@ export function detailHtml(card) {
 
 // ---------------------------------------------------------------- editor
 
-// kind: line | area | lines (one entry per line) | json
+// kind: line | area | lines (one entry per line) | json. Labels: editor.<type>.<key>, hints: editor.<type>.<key>Hint
 const FORMS = {
   vocab: [
-    { key: "term", label: "Wort – richtige Schreibweise", kind: "line", target: true, big: true },
-    { key: "reading", label: "Aussprache / Lautschrift", kind: "line", optional: true },
-    { key: "translation", label: "Übersetzung", kind: "line", big: true, hint: "Mehrere richtige Antworten mit ; trennen, (Klammern) sind optional." },
-    { key: "explanation", label: "Erklärung", kind: "area", optional: true },
-    { key: "examples", label: "Beispiele (JSON)", kind: "json", optional: true, hint: '[{"text": "…", "reading": "…", "translation": "…"}]' },
+    { key: "term", kind: "line", target: true, big: true },
+    { key: "reading", kind: "line", optional: true },
+    { key: "translation", kind: "line", big: true, hint: true },
+    { key: "explanation", kind: "area", optional: true },
+    { key: "examples", kind: "json", optional: true, hint: true },
   ],
   choice: [
-    { key: "question", label: "Frage", kind: "area" },
-    { key: "options", label: "Antwortmöglichkeiten (eine pro Zeile)", kind: "lines" },
-    { key: "answer", label: "Richtige Antwort(en) (eine pro Zeile)", kind: "lines", hint: "Muss exakt einer Antwortmöglichkeit entsprechen." },
-    { key: "explanation", label: "Erklärung", kind: "area", optional: true },
+    { key: "question", kind: "area" },
+    { key: "options", kind: "lines" },
+    { key: "answer", kind: "lines", hint: true },
+    { key: "explanation", kind: "area", optional: true },
   ],
   text: [
-    { key: "question", label: "Frage", kind: "area" },
-    { key: "answer", label: "Antwort", kind: "line", target: true },
-    { key: "accept", label: "Weitere akzeptierte Antworten (eine pro Zeile)", kind: "lines", optional: true },
-    { key: "explanation", label: "Erklärung", kind: "area", optional: true },
+    { key: "question", kind: "area" },
+    { key: "answer", kind: "line", target: true },
+    { key: "accept", kind: "lines", optional: true },
+    { key: "explanation", kind: "area", optional: true },
   ],
   cloze: [
-    { key: "text", label: "Satz mit Lücke", kind: "line", target: true, big: true, hint: "Die Lücke in doppelte geschweifte Klammern setzen: Я {{рад}}." },
-    { key: "translation", label: "Übersetzung", kind: "line", optional: true },
-    { key: "hint", label: "Hinweis", kind: "line", optional: true },
-    { key: "options", label: "Auswahl für Multiple Choice (eine pro Zeile)", kind: "lines", optional: true },
-    { key: "explanation", label: "Erklärung", kind: "area", optional: true },
+    { key: "text", kind: "line", target: true, big: true, hint: true },
+    { key: "translation", kind: "line", optional: true },
+    { key: "hint", kind: "line", optional: true },
+    { key: "options", kind: "lines", optional: true },
+    { key: "explanation", kind: "area", optional: true },
   ],
   concept: [
-    { key: "title", label: "Titel", kind: "line" },
-    { key: "topic", label: "Thema", kind: "line", optional: true },
-    { key: "statement", label: "Kernaussage", kind: "area" },
-    { key: "explanation", label: "Erklärung", kind: "area", optional: true },
-    { key: "caution", label: "Achtung", kind: "area", optional: true },
-    { key: "examples", label: "Beispiele (JSON)", kind: "json", optional: true, hint: '[{"text": "…", "reading": "…", "translation": "…"}]' },
-    { key: "exercises", label: "Übungen (JSON)", kind: "json", optional: true, hint: '[{"type": "choice", "question": "…", "options": ["…"], "answer": "…"}]' },
+    { key: "title", kind: "line" },
+    { key: "topic", kind: "line", optional: true },
+    { key: "statement", kind: "area" },
+    { key: "explanation", kind: "area", optional: true },
+    { key: "caution", kind: "area", optional: true },
+    { key: "examples", kind: "json", optional: true, hint: true },
+    { key: "exercises", kind: "json", optional: true, hint: true },
   ],
 };
 
-export const editorFields = (type) => FORMS[type] ?? [];
+export const editorFields = (type) => (FORMS[type] ?? []).map((f) => ({
+  ...f,
+  label: t(`editor.${type}.${f.key}`),
+  hint: f.hint ? t(`editor.${type}.${f.key}Hint`) : "",
+}));
 
 export function fieldHtml(field, value) {
   const id = `f-${field.key}`;
-  const label = `<label for="${id}">${esc(field.label)}${field.optional ? ' <span class="muted">(optional)</span>' : ""}</label>`;
+  const label = `<label for="${id}">${esc(field.label)}${field.optional ? ` <span class="muted">${t("common.optional")}</span>` : ""}</label>`;
   const hint = field.hint ? `<span class="hint">${esc(field.hint)}</span>` : "";
   let control;
   if (field.kind === "line") {
@@ -113,7 +118,7 @@ export function readFields(type, root) {
     if (f.kind === "lines") raw[f.key] = v.split("\n").map((s) => s.trim()).filter(Boolean);
     else if (f.kind === "json") {
       if (!v.trim()) continue;
-      try { raw[f.key] = JSON.parse(v); } catch { throw new Error(`„${f.label}“ ist kein gültiges JSON.`); }
+      try { raw[f.key] = JSON.parse(v); } catch { throw new Error(t("error.fieldJson", { field: f.label })); }
     } else raw[f.key] = v;
   }
   if (type === "choice" && raw.answer?.length === 1) raw.answer = raw.answer[0];

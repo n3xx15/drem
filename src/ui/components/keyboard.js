@@ -1,6 +1,7 @@
 import { LAYOUTS, charToCode, codeToChar, layoutRows } from "../../core/languages/keyboards.js";
 import { usesNonLatinScript } from "../../core/languages/index.js";
 import { esc, h } from "../dom.js";
+import { layoutLabel, t } from "../i18n.js";
 import { store } from "../store.js";
 
 /** Detects the hardware layout via the Keyboard API (Chromium); null when unavailable. */
@@ -54,7 +55,7 @@ export function createKeyboard(layoutId, getInput) {
   const toCode = charToCode(layoutId);
   let shift = false;
   let highlighted = null;
-  const el = h(`<div class="osk" role="group" aria-label="Bildschirmtastatur: ${esc(layout.name)}"></div>`);
+  const el = h(`<div class="osk" role="group" aria-label="${esc(t("keyboard.aria", { layout: layoutLabel(layoutId) }))}"></div>`);
 
   const press = (text) => {
     const input = getInput();
@@ -87,13 +88,13 @@ export function createKeyboard(layoutId, getInput) {
     const shiftRow = rows.length - 1;
     all.forEach((row, i) => {
       const r = h(`<div class="osk-row"></div>`);
-      if (i === shiftRow) r.appendChild(special("⇧", `wide ${shift ? "on" : ""}`, "Umschalt", () => { shift = !shift; draw(); }));
+      if (i === shiftRow) r.appendChild(special("⇧", `wide ${shift ? "on" : ""}`, t("keyboard.shift"), () => { shift = !shift; draw(); }));
       row.forEach((k) => r.appendChild(key(k.char, k.code)));
-      if (i === shiftRow) r.appendChild(special("⌫", "wide", "Löschen", () => { const inp = getInput(); if (inp && !inp.readOnly) deleteBackward(inp); }));
+      if (i === shiftRow) r.appendChild(special("⌫", "wide backspace", t("keyboard.backspace"), () => { const inp = getInput(); if (inp && !inp.readOnly) deleteBackward(inp); }));
       el.appendChild(r);
     });
     const last = h(`<div class="osk-row"></div>`);
-    last.appendChild(special("Leertaste", "space", "Leertaste", () => press(" ")));
+    last.appendChild(special(t("keyboard.space"), "space", t("keyboard.space"), () => press(" ")));
     el.appendChild(last);
     applyHighlight();
   }
@@ -102,7 +103,7 @@ export function createKeyboard(layoutId, getInput) {
     el.querySelectorAll(".guide").forEach((k) => k.classList.remove("guide"));
     if (!highlighted) return;
     const target = highlighted === "Backspace"
-      ? el.querySelector('[aria-label="Löschen"]')
+      ? el.querySelector(".backspace")
       : highlighted === " " ? el.querySelector(".space")
         : el.querySelector(`[data-char="${CSS.escape(highlighted.toLocaleLowerCase())}"]`);
     target?.classList.add("guide");

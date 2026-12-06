@@ -1,4 +1,5 @@
 import { SCHEMA_VERSION } from "./app.js";
+import { AppError } from "./errors.js";
 import { getCardType } from "./cardTypes/index.js";
 import { isIsoDate, today as todayIso } from "./dates.js";
 import { resolveLanguage } from "./languages/index.js";
@@ -91,12 +92,12 @@ const STEPS = {
  */
 export function migrate(raw) {
   const from = schemaVersionOf(raw);
-  if (from > SCHEMA_VERSION) throw new Error(`Die Daten stammen aus einer neueren Version (Schema ${from}). Bitte die App aktualisieren.`);
+  if (from > SCHEMA_VERSION) throw new AppError("newerSchema", { version: from }, `data has schema ${from}, newer than supported ${SCHEMA_VERSION}`);
   if (from === 0) return { library: emptyLibrary(), from };
   let data = raw;
   for (let v = from; v < SCHEMA_VERSION; v++) {
     const step = STEPS[v];
-    if (!step) throw new Error(`Keine Migration von Schema ${v} vorhanden.`);
+    if (!step) throw new AppError("noMigration", { version: v }, `no migration from schema ${v}`);
     data = step(data);
   }
   data.schemaVersion = SCHEMA_VERSION;

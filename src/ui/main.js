@@ -3,6 +3,7 @@ import { emptyLibrary } from "../core/library.js";
 import { detectHostKeyMap } from "./components/keyboard.js";
 import { closeMenu, toast } from "./components/overlay.js";
 import { $, icon } from "./dom.js";
+import { applyLocale, errorText, initLocale, t } from "./i18n.js";
 import { SAMPLE_DECKS } from "./samples.js";
 import { store } from "./store.js";
 import { renderDeck, renderFolder, renderHome } from "./views/pages.js";
@@ -25,6 +26,8 @@ const PAGES = { home: renderHome, folder: renderFolder, deck: renderDeck, settin
 function render() {
   closeMenu();
   applyTheme();
+  applyLocale(store.library.settings.uiLanguage);
+  $("#menuBtn").setAttribute("aria-label", t("nav.openMenu"));
   app.classList.remove("nav-open");
   const studying = store.view.name === "study";
   app.classList.toggle("focus", studying);
@@ -47,7 +50,7 @@ function seedSamples() {
   const lib = store.library;
   for (const sample of SAMPLE_DECKS) {
     const parsed = parseImportFile(JSON.stringify(sample), "sample.json").decks[0];
-    const { deck } = resolveImportDeck(lib, parsed.deck, "Beispiel");
+    const { deck } = resolveImportDeck(lib, parsed.deck, "Recallo");
     importCards(lib, deck.id, parsed.cards);
   }
 }
@@ -60,6 +63,7 @@ async function init() {
   darkQuery.addEventListener("change", () => store.library && applyTheme());
 
   const { notices, isNew } = await store.init();
+  initLocale(store.info.systemLanguages ?? []);
   if (isNew) {
     store.library = emptyLibrary();
     seedSamples();
@@ -68,7 +72,7 @@ async function init() {
   store.hostKeyMap = await detectHostKeyMap();
   store.subscribe(render);
   render();
-  notices.forEach((n, i) => setTimeout(() => toast(n, 7000), 400 + i * 600));
+  notices.forEach((n, i) => setTimeout(() => toast(n.key ? t(n.key) : errorText(n.error), 7000), 400 + i * 600));
 }
 
 init();

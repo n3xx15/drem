@@ -105,14 +105,14 @@ handle("library:save", (data) => {
   return true;
 });
 
-handle("file:open", async ({ title, extensions }) => {
+handle("file:open", async ({ title, extensions, filterName, allFilesName }) => {
   const r = await dialog.showOpenDialog(win, {
     title, properties: ["openFile"],
-    filters: [{ name: "Recallo-Dateien", extensions }, { name: "Alle Dateien", extensions: ["*"] }],
+    filters: [{ name: filterName, extensions }, { name: allFilesName, extensions: ["*"] }],
   });
   if (r.canceled || !r.filePaths.length) return null;
   const p = r.filePaths[0];
-  if (fs.statSync(p).size > MAX_IMPORT_BYTES) throw new Error("Die Datei ist größer als 20 MB.");
+  if (fs.statSync(p).size > MAX_IMPORT_BYTES) return { error: { code: "fileTooLarge", params: { limit: 20 } } };
   return { name: path.basename(p), bytes: new Uint8Array(fs.readFileSync(p)) };
 });
 
@@ -128,7 +128,10 @@ handle("file:save", async ({ title, defaultName, variants }) => {
   return r.filePath;
 });
 
-handle("app:info", () => ({ name: APP_NAME, version: app.getVersion(), dataFile: storage.file, platform: process.platform }));
+handle("app:info", () => ({
+  name: APP_NAME, version: app.getVersion(), dataFile: storage.file, platform: process.platform,
+  systemLanguages: app.getPreferredSystemLanguages(),
+}));
 handle("app:openDataDir", () => shell.openPath(DATA_DIR));
 
 // ---------------------------------------------------------------- lifecycle

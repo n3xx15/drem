@@ -117,6 +117,16 @@ dueCards ─▶ buildExercise ─▶ [intro] ─▶ ask ─▶ answered ─▶ [
 
 **Changing the data model:** increase `SCHEMA_VERSION`, add a step `STEPS[old] = (data) => newData`, keep unknown fields, add a test with a fixture of the old format.
 
+## Localisation
+
+- The core never produces user-facing text. Errors are `AppError`/`CardError` objects with a `code` and `params` (`src/core/errors.js`); the English `message` is only a fallback for logs.
+- `src/ui/i18n.js` provides `t(key, params)`. Catalogs live in `src/ui/locales/<code>.js` as nested objects; `{name}` placeholders are interpolated and plural values (`{ one, other, … }`) are chosen with `Intl.PluralRules` from `params.count`.
+- Language and region names come from `Intl.DisplayNames`, dates from `Intl.DateTimeFormat`, keyboard layout names are composed from language, region and a variant (variants starting with `@` are translation keys).
+- The UI locale is `settings.uiLanguage` (`"auto"` or a catalog code). `"auto"` uses the operating system's preferred languages (`app.getPreferredSystemLanguages()`), falling back to English. Changing it re-renders immediately.
+- `tests/i18n.test.js` fails if catalogs differ in keys or placeholders, if a key used in the source is missing, or if a card type, editor field, keyboard variant or error code has no translation.
+
+**Adding a UI language:** copy `src/ui/locales/en.js` to `<code>.js`, translate the values (keep keys and placeholders), register it in `CATALOGS` in `src/ui/i18n.js`, and add the language to the NSIS installer (`MUI_LANGUAGE` plus `LangString` entries).
+
 ## UI
 
 - `store.js` holds library, view state and session; `store.commit()` saves (debounced) and re-renders.

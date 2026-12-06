@@ -1,5 +1,6 @@
 import { BUNDLE_FORMAT, DECK_FORMAT, DECK_FORMAT_VERSION } from "../app.js";
-import { CardError, getCardType } from "../cardTypes/index.js";
+import { getCardType } from "../cardTypes/index.js";
+import { AppError, cardError, describeError } from "../errors.js";
 import { isIsoDate, today as todayIso } from "../dates.js";
 import { resolveLanguage } from "../languages/index.js";
 import { cardsOf, createCard, createDeck } from "../library.js";
@@ -80,7 +81,7 @@ export function parseImportFile(text, filename = "") {
   if (trimmed.startsWith("{")) {
     const data = JSON.parse(text);
     if (data.format === BUNDLE_FORMAT) {
-      if (data.version > DECK_FORMAT_VERSION) throw new Error(`Formatversion ${data.version} ist neuer als diese App. Bitte App aktualisieren.`);
+      if (data.version > DECK_FORMAT_VERSION) throw new AppError("newerFormat", { version: data.version, supported: DECK_FORMAT_VERSION }, `format version ${data.version} is newer than supported`);
       return {
         bundle: true,
         name: String(data.name ?? "").trim(),
@@ -104,8 +105,8 @@ function parseDeckData(preParsed, text, filename) {
     if (Array.isArray(data)) rawCards = data;
     else if (isLegacyDeckFile(data)) ({ deck: rawDeck, cards: rawCards } = convertLegacyDeck(data)), (format = "legacy");
     else {
-      if (data.format && data.format !== DECK_FORMAT) throw new Error(`Unbekanntes Format "${data.format}"`);
-      if (data.version > DECK_FORMAT_VERSION) throw new Error(`Formatversion ${data.version} ist neuer als diese App (${DECK_FORMAT_VERSION}). Bitte App aktualisieren.`);
+      if (data.format && data.format !== DECK_FORMAT) throw new AppError("unknownFormat", { format: data.format }, `unknown format "${data.format}"`);
+      if (data.version > DECK_FORMAT_VERSION) throw new AppError("newerFormat", { version: data.version, supported: DECK_FORMAT_VERSION }, `format version ${data.version} is newer than supported`);
       rawDeck = data.deck ?? {};
       rawCards = data.cards ?? [];
     }
@@ -114,10 +115,10 @@ function parseDeckData(preParsed, text, filename) {
   const cards = [], errors = [];
   (Array.isArray(rawCards) ? rawCards : []).forEach((raw, index) => {
     try {
-      if (!raw || typeof raw !== "object") throw new CardError("card must be an object");
+      if (!raw || typeof raw !== "object") throw cardError("notObject");
       const type = raw.type ? String(raw.type) : raw.term ? "vocab" : "";
       const handler = getCardType(type);
-      if (!handler) throw new CardError(type ? `unknown type "${type}"` : `missing "type"`);
+      if (!handler) throw type ? cardError("unknownType", { type }) : cardError("missingType");
       const fields = Object.fromEntries(Object.entries(raw).filter(([k]) => !META_KEYS.has(k)));
       cards.push({
         type,
@@ -129,7 +130,7 @@ function parseDeckData(preParsed, text, filename) {
         progress: parseProgress(raw.progress),
       });
     } catch (e) {
-      errors.push({ index, message: e instanceof CardError ? e.message : String(e.message ?? e) });
+      errors.push({ index, ...describeError(e) });
     }
   });
   return { format, deck: parseDeckMeta(rawDeck), cards, errors };

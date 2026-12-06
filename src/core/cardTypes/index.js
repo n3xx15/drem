@@ -8,4 +8,4 @@ const REGISTRY = new Map([vocab, choice, text, cloze, concept].map((t) => [t.typ
 
 export const cardTypes = () => [...REGISTRY.values()];
 export const getCardType = (type) => REGISTRY.get(type) ?? null;
-export { CardError } from "./fields.js";
+export { CardError } from "../errors.js";

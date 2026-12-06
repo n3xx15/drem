@@ -1,4 +1,5 @@
 import { $, esc, h, icon } from "../dom.js";
+import { t } from "../i18n.js";
 
 export function toast(message, ms = 3500) {
   const el = h(`<div class="toast" role="status">${esc(message)}</div>`);
@@ -50,9 +51,9 @@ export function modal({ title, body, actions = [], wide = false, onMount }) {
   });
 }
 
-export const confirmDialog = (title, text, okLabel = "Löschen", danger = true) => modal({
+export const confirmDialog = (title, text, okLabel = t("common.delete"), danger = true) => modal({
   title, body: `<p class="muted">${esc(text)}</p>`,
-  actions: [{ label: "Abbrechen", value: false }, { label: okLabel, value: true, primary: !danger, danger }],
+  actions: [{ label: t("common.cancel"), value: false }, { label: okLabel, value: true, primary: !danger, danger }],
 });
 
 export function popupMenu(anchor, items) {

@@ -29,7 +29,7 @@ export function createStorage({ dataDir, legacyFile }) {
     } catch (e) {
       const quarantined = `${p}.damaged-${Date.now()}`;
       fs.copyFileSync(p, quarantined);
-      return { error: `Die Datendatei war beschädigt und wurde als ${path.basename(quarantined)} gesichert.` };
+      return { error: { code: "damagedFile", params: { file: path.basename(quarantined) } } };
     }
   }
 

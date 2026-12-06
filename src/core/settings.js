@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     layouts: {},                   // language code -> target layout id
   },
   theme: "system",                 // system | light | dark
+  uiLanguage: "auto",              // auto (follow the operating system) | supported UI locale
 });
 
 function isPlainObject(v) {
