@@ -1,0 +1,209 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { applyResult, newProgress } from "../src/core/scheduler.js";
+import { DEFAULT_SETTINGS, withDefaults } from "../src/core/settings.js";
+import { compareCopy, matchesAnswer } from "../src/core/text.js";
+import { charToCode, codeToChar, identifyHostLayout } from "../src/core/languages/keyboards.js";
+import { resolveLanguage } from "../src/core/languages/index.js";
+import { emptyLibrary, createDeck } from "../src/core/library.js";
+import { exportDeck, importCards, parseDeckFile, resolveImportDeck } from "../src/core/io/deckFile.js";
+import { buildExercise, checkResponse } from "../src/core/study/session.js";
+import { migrate } from "../src/core/migrations.js";
+import { decodeText } from "../src/core/io/encoding.js";
+
+const settings = withDefaults({});
+const matching = settings.matching;
+const fixture = (name) => readFileSync(new URL(`../examples/${name}`, import.meta.url), "utf8");
+
+function libraryWith(file) {
+  const lib = emptyLibrary();
+  const parsed = parseDeckFile(fixture(file), file);
+  const { deck } = resolveImportDeck(lib, parsed.deck, file);
+  importCards(lib, deck.id, parsed.cards);
+  return { lib, deck, parsed };
+}
+
+test("phases advance with the configured intervals and reset on errors", () => {
+  let p = newProgress("2026-01-01");
+  const steps = [[true, 2, "2026-01-02"], [true, 3, "2026-01-04"], [true, 4, "2026-01-10"], [false, 1, "2026-01-01"],
+    [true, 2, "2026-01-02"], [true, 3, "2026-01-04"], [true, 4, "2026-01-10"], [true, 5, "2026-01-30"], [true, 6, null]];
+  for (const [ok, phase, due] of steps) {
+    p = applyResult(p, ok, settings, "2026-01-01");
+    assert.equal(p.phase, phase);
+    assert.equal(p.due, due);
+  }
+  const stepBack = withDefaults({ wrongAnswer: "stepBack" });
+  assert.equal(applyResult({ ...p, phase: 4 }, false, stepBack, "2026-01-01").phase, 3);
+});
+
+test("settings keep unknown keys from newer versions", () => {
+  const s = withDefaults({ futureOption: 1, keyboard: { host: "de-qwertz" } });
+  assert.equal(s.futureOption, 1);
+  assert.equal(s.keyboard.physicalMapping, DEFAULT_SETTINGS.keyboard.physicalMapping);
+});
+
+test("answer matching follows language rules", () => {
+  assert.ok(matchesAnswer("вода", "вода́", "ru", matching));
+  assert.ok(matchesAnswer("еще", "ещё", "ru", matching));
+  assert.ok(!matchesAnswer("иа", "йа", "ru", matching));
+  assert.ok(matchesAnswer("reden", "sprechen; reden", "de", matching));
+  assert.ok(matchesAnswer("Hund", "(der) Hund", "de", matching));
+  assert.ok(!matchesAnswer("cafe", "café", "fr", matching), "French accents are spelling, not stress marks");
+});
+
+test("copy comparison reports each wrong character", () => {
+  const r = compareCopy("вад", "вода́", "ru", matching);
+  assert.deepEqual(r.status, ["ok", "wrong", "ok"]);
+  assert.equal(r.firstError, 1);
+  assert.ok(compareCopy("вода", "вода́", "ru", matching).complete);
+  assert.equal(compareCopy("во", "вода́", "ru", matching).nextChar, "д");
+});
+
+test("keyboard layouts map physical keys", () => {
+  const ru = codeToChar("ru-gost");
+  assert.equal(["KeyD", "KeyJ", "KeyL", "KeyF"].map((k) => ru[k]).join(""), "вода");
+  assert.equal(charToCode("ru-gost")["й"], "KeyQ");
+  assert.equal(codeToChar("de-qwertz").KeyY, "z");
+  assert.equal(identifyHostLayout(codeToChar("de-qwertz")), "de-qwertz");
+  assert.equal(identifyHostLayout(codeToChar("fr-azerty")), "fr-azerty");
+});
+
+test("languages resolve from codes and names", () => {
+  assert.equal(resolveLanguage("Russisch"), "ru");
+  assert.equal(resolveLanguage("russian"), "ru");
+  assert.equal(resolveLanguage("Русский"), "ru");
+  assert.equal(resolveLanguage("Klingonisch"), null);
+});
+
+test("deck files validate cards and report errors instead of failing", () => {
+  const text = JSON.stringify({
+    format: "recallo.deck", version: 1,
+    deck: { id: "t", name: "T", kind: "general", contentLanguage: "de" },
+    cards: [
+      { id: "1", type: "choice", question: "Q?", options: ["a", "b"], answer: "a" },
+      { id: "2", type: "choice", question: "Q?", options: ["a", "b"], answer: "c" },
+      { id: "3", type: "cloze", text: "no gap" },
+      { id: "4", type: "unknown" },
+    ],
+  });
+  const p = parseDeckFile(text, "t.json");
+  assert.equal(p.cards.length, 1);
+  assert.deepEqual(p.errors.map((e) => e.index), [1, 2, 3]);
+});
+
+test("re-import updates content but keeps progress", () => {
+  const { lib, deck, parsed } = libraryWith("russian-grammar.recallo.json");
+  const card = lib.cards.find((c) => c.externalId === "R01");
+  card.progress.phase = 4;
+  const again = importCards(lib, deck.id, parsed.cards.map((c) => c.externalId === "R01" ? { ...c, content: { ...c.content, title: "Neu" } } : c));
+  assert.equal(again.added, 0);
+  assert.equal(again.updated, 1);
+  assert.equal(card.content.title, "Neu");
+  assert.equal(card.progress.phase, 4);
+});
+
+test("export and import round-trip", () => {
+  const { lib, deck } = libraryWith("russian-basics.recallo.json");
+  lib.cards[0].progress = { ...lib.cards[0].progress, phase: 3, due: "2030-01-01" };
+  const out = exportDeck(lib, deck);
+  const back = parseDeckFile(out.json, "x.json");
+  assert.equal(back.errors.length, 0);
+  assert.equal(back.cards.length, lib.cards.length);
+  assert.deepEqual(back.cards[0].progress, { phase: 3, due: "2030-01-01" });
+  assert.equal(back.deck.language.target, "ru");
+  const csv = parseDeckFile(out.csv, "x.csv");
+  assert.equal(csv.cards.length, out.csvCount);
+});
+
+test("vocabulary uses choice plus copy early and writing later; distractors share the language pair", () => {
+  const { lib } = libraryWith("russian-basics.recallo.json");
+  const other = createDeck({ name: "ES", kind: "language", language: { target: "es", native: "de" } });
+  lib.decks.push(other);
+  const parsed = parseDeckFile(JSON.stringify([{ type: "vocab", term: "gato", translation: "Katze" }, { type: "vocab", term: "casa", translation: "Hausi" }]), "e.json");
+  importCards(lib, other.id, parsed.cards);
+  const card = lib.cards.find((c) => c.content.term === "кот");
+  for (let i = 0; i < 30; i++) {
+    const ex = buildExercise(lib, card);
+    assert.equal(ex.mode, "choice");
+    assert.equal(ex.copy.text, "кот");
+    assert.ok(!ex.options.some((o) => ["gato", "casa", "Katze", "Hausi"].includes(o)));
+    assert.ok(checkResponse(ex, ex.correct, settings));
+  }
+  card.progress.phase = 3;
+  const ex = buildExercise(lib, card);
+  assert.equal(ex.mode, "write");
+  assert.ok(ex.keyboard);
+  assert.ok(checkResponse(ex, "кот", settings));
+});
+
+test("concepts show an intro first and switch to writing for target-script answers later", () => {
+  const { lib } = libraryWith("russian-grammar.recallo.json");
+  const card = lib.cards.find((c) => c.externalId === "R05");
+  assert.ok(buildExercise(lib, card).intro);
+  card.progress = { ...card.progress, phase: 4, correct: 2 };
+  const ex = buildExercise(lib, card);
+  assert.equal(ex.intro, false);
+  assert.equal(ex.mode, "write");
+});
+
+test("general multiple-choice decks support several correct answers", () => {
+  const { lib } = libraryWith("cybersecurity-basics.recallo.json");
+  const multi = lib.cards.find((c) => Array.isArray(c.content.answer));
+  const ex = buildExercise(lib, multi);
+  assert.ok(ex.multi);
+  assert.ok(checkResponse(ex, ex.correct, settings));
+  assert.ok(!checkResponse(ex, ex.correct.slice(1), settings));
+});
+
+test("legacy German files and app data migrate", () => {
+  const legacy = parseDeckFile(JSON.stringify({
+    kartei: "Alt", sprache: "Russisch", uebersetzungssprache: "Deutsch",
+    vokabeln: [{ wort: "дом", lautschrift: "dom", erklaerung: "m.", uebersetzung: "Haus", phase: 3, faellig: "2030-01-01" }],
+    regeln: [{ id: "R1", titel: "T", regel: "S", uebungen: [{ frage: "F?", optionen: ["a", "b"], antwort: "a" }] }],
+  }), "alt.json");
+  assert.equal(legacy.format, "legacy");
+  assert.equal(legacy.errors.length, 0);
+  assert.equal(legacy.cards[0].content.term, "дом");
+  assert.equal(legacy.cards[1].content.exercises[0].answer, "a");
+
+  const { library, from } = migrate({
+    version: 2, settings: { mcUntilPhase: 3, wrongTo: "prev" },
+    decks: [{ id: "d1", name: "Alt", language: "Russisch", translationLanguage: "Deutsch" }],
+    cards: [{ id: "c1", deckId: "d1", word: "дом", trans: "Haus", phase: 4, due: "2030-01-01", right: 3, wrong: 1 }],
+    rules: [{ id: "r1", deckId: "d1", rid: "R1", titel: "T", regel: "S", uebungen: [], phase: 2, due: "2030-01-01" }],
+  });
+  assert.equal(from, 2);
+  assert.equal(library.schemaVersion, 3);
+  assert.equal(library.settings.choiceUntilPhase, 3);
+  assert.equal(library.settings.wrongAnswer, "stepBack");
+  assert.deepEqual(library.decks[0].language, { target: "ru", native: "de" });
+  assert.equal(library.cards.find((c) => c.id === "c1").progress.phase, 4);
+  assert.equal(library.cards.find((c) => c.id === "r1").type, "concept");
+  assert.throws(() => migrate({ schemaVersion: 99 }), /neueren Version/);
+});
+
+test("legacy Windows-1251 files decode", () => {
+  assert.equal(decodeText(new Uint8Array([0xea, 0xee, 0xf2, 0x3b, 0x4b])), "кот;K");
+  assert.equal(decodeText(new TextEncoder().encode("﻿Übung")), "Übung");
+});
+
+test("folders nest, move without cycles, and bundles round-trip", async () => {
+  const { createFolder, moveFolder, moveDeck, deckIdsUnder, removeFolder, folderPath } = await import("../src/core/library.js");
+  const { exportBundle, parseImportFile } = await import("../src/core/io/deckFile.js");
+  const { lib, deck } = libraryWith("russian-basics.recallo.json");
+  const a = createFolder(lib, "Sprachen");
+  const b = createFolder(lib, "Russisch", a.id);
+  moveDeck(lib, deck.id, b.id);
+  assert.deepEqual(deckIdsUnder(lib, a.id), [deck.id]);
+  assert.deepEqual(folderPath(lib, b.id).map((f) => f.name), ["Sprachen", "Russisch"]);
+  assert.equal(moveFolder(lib, a.id, b.id), false, "no cycles");
+  const json = exportBundle(lib, "Sprachen", [deck], { withProgress: false, folderPathOf: () => ["Russisch"] });
+  const parsed = parseImportFile(json, "b.json");
+  assert.ok(parsed.bundle);
+  assert.equal(parsed.decks[0].cards.length, lib.cards.length);
+  assert.deepEqual(parsed.decks[0].folder, ["Russisch"]);
+  assert.equal(parsed.decks[0].cards[0].progress, undefined);
+  removeFolder(lib, b.id);
+  assert.equal(lib.decks[0].folderId, a.id);
+});

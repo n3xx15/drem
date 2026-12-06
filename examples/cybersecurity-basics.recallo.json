@@ -1,0 +1,146 @@
+{
+  "$schema": "../schema/deck.schema.json",
+  "format": "recallo.deck",
+  "version": 1,
+  "deck": {
+    "id": "sec-basics",
+    "name": "IT-Sicherheit – Grundlagen",
+    "kind": "general",
+    "contentLanguage": "de",
+    "description": "Beispielkartei für allgemeine Lerninhalte",
+    "tags": [
+      "security"
+    ],
+    "source": {
+      "generator": "ai"
+    }
+  },
+  "cards": [
+    {
+      "id": "sec-001",
+      "type": "choice",
+      "question": "Welcher Port wird standardmäßig für HTTPS verwendet?",
+      "options": [
+        "22",
+        "80",
+        "443",
+        "3389"
+      ],
+      "answer": "443",
+      "explanation": "HTTPS nutzt TCP-Port 443, HTTP Port 80."
+    },
+    {
+      "id": "sec-002",
+      "type": "choice",
+      "question": "Welche Schutzziele bilden die CIA-Triade?",
+      "options": [
+        "Vertraulichkeit",
+        "Integrität",
+        "Verfügbarkeit",
+        "Anonymität"
+      ],
+      "answer": [
+        "Vertraulichkeit",
+        "Integrität",
+        "Verfügbarkeit"
+      ],
+      "explanation": "Confidentiality, Integrity, Availability."
+    },
+    {
+      "id": "sec-003",
+      "type": "choice",
+      "question": "Was beschreibt Phishing am besten?",
+      "options": [
+        "Täuschung, um Zugangsdaten zu erlangen",
+        "Überlastung eines Servers",
+        "Ausnutzen eines Pufferüberlaufs",
+        "Abhören eines WLANs"
+      ],
+      "answer": "Täuschung, um Zugangsdaten zu erlangen"
+    },
+    {
+      "id": "sec-004",
+      "type": "text",
+      "question": "Wofür steht die Abkürzung MFA?",
+      "answer": "Multi-Faktor-Authentifizierung",
+      "accept": [
+        "Mehr-Faktor-Authentifizierung",
+        "Multi-Factor Authentication"
+      ],
+      "explanation": "Mindestens zwei unabhängige Faktoren: Wissen, Besitz, Inhärenz."
+    },
+    {
+      "id": "sec-005",
+      "type": "text",
+      "question": "Wie heißt ein Angriff, bei dem Schadcode über Formulareingaben in eine Datenbankabfrage gelangt?",
+      "answer": "SQL-Injection",
+      "accept": [
+        "SQL Injection",
+        "SQLi"
+      ]
+    },
+    {
+      "id": "sec-006",
+      "type": "text",
+      "question": "Welches Prinzip besagt, dass jeder nur die Rechte erhält, die er für seine Aufgabe braucht?",
+      "answer": "Least Privilege",
+      "accept": [
+        "Prinzip der minimalen Rechte",
+        "Need-to-know",
+        "Minimalprinzip"
+      ]
+    },
+    {
+      "id": "sec-007",
+      "type": "cloze",
+      "text": "Ein {{Hash}} ist eine Einwegfunktion: Aus dem Ergebnis lässt sich die Eingabe praktisch nicht zurückrechnen.",
+      "options": [
+        "Hash",
+        "Schlüssel",
+        "Zertifikat",
+        "Token"
+      ]
+    },
+    {
+      "id": "sec-008",
+      "type": "concept",
+      "topic": "Kryptografie",
+      "title": "Symmetrisch vs. asymmetrisch",
+      "statement": "Symmetrische Verfahren nutzen einen gemeinsamen Schlüssel, asymmetrische ein Schlüsselpaar aus öffentlichem und privatem Schlüssel.",
+      "explanation": "In der Praxis werden beide kombiniert: Asymmetrisch wird ein Sitzungsschlüssel ausgetauscht, die Daten selbst werden symmetrisch verschlüsselt (z. B. bei TLS).",
+      "examples": [
+        {
+          "text": "AES",
+          "translation": "symmetrisch"
+        },
+        {
+          "text": "RSA, ECDH",
+          "translation": "asymmetrisch"
+        }
+      ],
+      "caution": "Der private Schlüssel darf das eigene System nie verlassen.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Welches Verfahren ist symmetrisch?",
+          "options": [
+            "AES",
+            "RSA",
+            "ECDSA"
+          ],
+          "answer": "AES"
+        },
+        {
+          "type": "text",
+          "question": "Welcher Schlüssel eines Paares wird veröffentlicht?",
+          "answer": "der öffentliche Schlüssel",
+          "accept": [
+            "öffentlicher Schlüssel",
+            "public key",
+            "der öffentliche"
+          ]
+        }
+      ]
+    }
+  ]
+}

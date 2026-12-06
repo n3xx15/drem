@@ -1,0 +1,125 @@
+# Architecture
+
+## Overview
+
+```mermaid
+flowchart LR
+  subgraph Main["Electron main process (electron/)"]
+    M[main.js<br/>window, app:// protocol,<br/>network block, IPC]
+    S[storage.js<br/>atomic JSON, backups]
+  end
+  subgraph Renderer["Sandboxed renderer (src/)"]
+    UI[ui/<br/>views, dialogs, components]
+    C[core/<br/>scheduler, card types,<br/>languages, io, migrations]
+  end
+  P[preload.cjs<br/>6 functions]
+  UI --> C
+  UI <-->|window.recallo| P
+  P <-->|IPC, sender checked| M
+  M --> S
+  S --> F[(%APPDATA%\Lernsystem\library.json)]
+```
+
+Three layers with one-way dependencies:
+
+1. **Core (`src/core`)** – pure domain logic as ES modules. No DOM, no Electron, no I/O. Runs in the renderer and in Node.js tests.
+2. **UI (`src/ui`)** – renders views from a single store, calls core functions, talks to the main process only through `window.recallo`.
+3. **Main (`electron/`)** – window, security hardening, custom protocol, file dialogs and storage.
+
+## Core modules
+
+| Module | Responsibility |
+|---|---|
+| `app.js` | Product name, format and schema versions |
+| `dates.js`, `random.js` | Local calendar dates, shuffling, ids |
+| `settings.js` | Defaults and a deep merge that keeps unknown keys |
+| `scheduler.js` | Six-phase Leitner logic: `applyResult`, `dueDate`, `isDue` |
+| `text.js` | Answer normalisation per language, alternatives, copy comparison |
+| `languages/` | Language packs and keyboard layouts |
+| `cardTypes/` | One module per card type plus shared exercise builders |
+| `library.js` | Library factories, decks, folders, statistics |
+| `study/session.js` | Due cards, building exercises, checking answers, recording results |
+| `io/` | Deck/bundle/CSV import and export, legacy format, text decoding |
+| `migrations.js` | Schema migrations of stored data |
+
+## Data model (schema version 3)
+
+```text
+Library
+├─ schemaVersion: 3
+├─ settings      { intervals, choiceUntilPhase, copyInChoicePhases, matching, keyboard, theme, … }
+├─ folders[]     { id, name, parentId }
+├─ decks[]       { id, name, kind: language|general, language {target,native}, contentLanguage,
+│                  folderId, description, tags, source, externalId }
+└─ cards[]       { id, deckId, type, content{…type specific…}, tags, source, suspended,
+                   progress { phase, due, correct, wrong, lastReviewed }, state, externalId }
+```
+
+- **Content and progress are separated** (`content` vs. `progress`), so imports can replace content without touching progress and exports can omit progress.
+- `externalId` holds the id from an imported file; it is the key for updates on re-import.
+- Unknown fields at any level are preserved.
+
+## Card types
+
+Every card type module exports the same interface and registers in `cardTypes/index.js`:
+
+```js
+export default {
+  type: "vocab",
+  label: "Vokabel",
+  fromImport(raw) { /* validate & normalise → content, throw CardError */ },
+  toExport(content) { /* → flat object for files */ },
+  title(content), subtitle(content), searchText(content),
+  buildExercise(ctx) { /* → exercise for the current phase */ },
+};
+```
+
+`buildExercise` receives a context with the card, deck, settings, languages (`target`, `native`, `content`), `choicePhase` (phase ≤ `choiceUntilPhase`), an injectable `rng` (deterministic in tests) and `pool(select)` – candidate values from compatible decks for distractors (same language pair for language decks, same deck for general decks).
+
+An exercise is one of:
+
+```js
+{ mode: "choice", prompt, options, correct: [indices], multi, copy?: { text, lang } }
+{ mode: "write",  prompt, answer, accepted, lang, keyboard }
+{ mode: "self",   prompt, answer }
+// plus intro: true (show concept first) and exerciseIndex (concept rotation)
+```
+
+`checkResponse(exercise, response, settings)` evaluates all modes centrally. The UI renders exercises generically; only the feedback detail (`ui/cardViews.js`) and the editor fields are type specific.
+
+**Adding a card type:** create `src/core/cardTypes/<type>.js`, register it, add editor fields and a detail renderer in `ui/cardViews.js`, extend the JSON schema and add tests.
+
+## Language packs and keyboards
+
+```js
+{ code: "ru", name: "Russisch", nativeName: "Русский", script: "Cyrl", dir: "ltr",
+  marks: ["́", "̀"],   // ignored when matching answers (pronunciation aids only)
+  foldings: [["ё", "е"]],         // letters treated as equal when matching
+  layouts: ["ru-gost"] }          // keyboard layouts, first = default (national standard)
+```
+
+Keyboard layouts (`languages/keyboards.js`) map physical key positions (`KeyboardEvent.code`) to characters. This drives three features: the on-screen keyboard, typing the target script on any hardware keyboard, and highlighting the next key in the copy exercise. Host layouts label the on-screen keys with the user's own keyboard; `identifyHostLayout` matches the Keyboard API result to a known layout.
+
+**Adding a language:** add a pack in `languages/index.js`, a layout in `languages/keyboards.js` if needed, extend the `languageCode` enum in the schema and add a test.
+
+## Study flow
+
+```text
+dueCards ─▶ buildExercise ─▶ [intro] ─▶ ask ─▶ answered ─▶ [copy until correct] ─▶ recordResult ─▶ next
+                                                     └─ wrong & repeatWrongInSession ─▶ re-queued (no phase change)
+```
+
+## Persistence and migrations
+
+- The main process reads `library.json`; if missing, it offers the predecessor's file (read only).
+- The renderer runs `migrate(raw)`: steps `N → N+1` are applied in order (`STEPS` in `migrations.js`). Before migrating an existing file, the main process writes a backup.
+- Data with a higher schema version than the app knows is rejected and never overwritten.
+
+**Changing the data model:** increase `SCHEMA_VERSION`, add a step `STEPS[old] = (data) => newData`, keep unknown fields, add a test with a fixture of the old format.
+
+## UI
+
+- `store.js` holds library, view state and session; `store.commit()` saves (debounced) and re-renders.
+- Each render creates a fresh container, so delegated event listeners never accumulate.
+- Every string from user data passes through `esc()` before being placed into HTML.
+- Views: `sidebar`, `pages` (home, folder, deck), `study`, `settings`; dialogs in `dialogs.js`.

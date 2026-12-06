@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/n3xx15/recallo/blob/main/schema/deck.schema.json",
+  "title": "Recallo deck file",
+  "description": "One deck (Kartei) with its cards. Give this schema to an AI model together with docs/AI_DECK_GENERATION.md to generate importable decks.",
+  "type": "object",
+  "required": ["format", "version", "deck", "cards"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "recallo.deck" },
+    "version": { "const": 1 },
+    "deck": { "$ref": "#/$defs/deck" },
+    "cards": { "type": "array", "items": { "$ref": "#/$defs/card" } }
+  },
+  "$defs": {
+    "languageCode": {
+      "description": "ISO 639-1 code of a supported language pack.",
+      "enum": ["ru", "uk", "bg", "sr", "el", "de", "en", "fr", "es", "it", "pl", "cs"]
+    },
+    "text": { "type": "string", "minLength": 1 },
+    "stringList": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "source": {
+      "description": "Provenance, e.g. which AI model generated the content.",
+      "type": "object",
+      "properties": {
+        "generator": { "enum": ["ai", "human", "mixed"] },
+        "model": { "type": "string" },
+        "author": { "type": "string" },
+        "url": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "deck": {
+      "type": "object",
+      "required": ["name", "kind"],
+      "properties": {
+        "id": { "type": "string", "description": "Stable identifier. Re-importing a file with the same deck id updates the existing deck." },
+        "name": { "$ref": "#/$defs/text" },
+        "kind": { "enum": ["language", "general"], "description": "language: learning a language (bound to it for good). general: any other topic." },
+        "language": {
+          "type": "object",
+          "required": ["target", "native"],
+          "properties": {
+            "target": { "$ref": "#/$defs/languageCode", "description": "Language being learned." },
+            "native": { "$ref": "#/$defs/languageCode", "description": "Language of translations and explanations." }
+          }
+        },
+        "contentLanguage": { "$ref": "#/$defs/languageCode", "description": "For general decks: language the questions are written in." },
+        "description": { "type": "string" },
+        "tags": { "$ref": "#/$defs/stringList" },
+        "source": { "$ref": "#/$defs/source" }
+      },
+      "if": { "properties": { "kind": { "const": "language" } } },
+      "then": { "required": ["language"] }
+    },
+    "example": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "$ref": "#/$defs/text" },
+        "reading": { "type": "string", "description": "Pronunciation / transliteration." },
+        "translation": { "type": "string" }
+      }
+    },
+    "progress": {
+      "description": "Optional learning state; omit when sharing decks.",
+      "type": "object",
+      "properties": {
+        "phase": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "due": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+      }
+    },
+    "cardMeta": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Stable card id. Re-imports update content and keep the learner's progress." },
+        "tags": { "$ref": "#/$defs/stringList" },
+        "source": { "$ref": "#/$defs/source" },
+        "suspended": { "type": "boolean" },
+        "progress": { "$ref": "#/$defs/progress" }
+      }
+    },
+    "choiceFields": {
+      "type": "object",
+      "required": ["question", "options", "answer"],
+      "properties": {
+        "question": { "$ref": "#/$defs/text" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/text" }, "minItems": 2, "maxItems": 8 },
+        "answer": {
+          "description": "Correct option text (exactly as in options). An array means several options are correct.",
+          "oneOf": [{ "$ref": "#/$defs/text" }, { "type": "array", "items": { "$ref": "#/$defs/text" }, "minItems": 1 }]
+        },
+        "explanation": { "type": "string" },
+        "keepOrder": { "type": "boolean", "description": "Do not shuffle options (e.g. for 'all of the above')." }
+      }
+    },
+    "textFields": {
+      "type": "object",
+      "required": ["question", "answer"],
+      "properties": {
+        "question": { "$ref": "#/$defs/text" },
+        "answer": { "$ref": "#/$defs/text" },
+        "accept": { "$ref": "#/$defs/stringList", "description": "Further accepted spellings." },
+        "explanation": { "type": "string" },
+        "grading": { "enum": ["typed", "self"], "description": "self: learner judges the answer (for long answers)." }
+      }
+    },
+    "clozeFields": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "pattern": "^[^{}]*\\{\\{[^{}]+\\}\\}[^{}]*$", "description": "Sentence with exactly one gap in double curly braces." },
+        "accept": { "$ref": "#/$defs/stringList" },
+        "options": { "$ref": "#/$defs/stringList", "description": "Wrong and right choices for the multiple-choice phases." },
+        "translation": { "type": "string" },
+        "hint": { "type": "string" },
+        "explanation": { "type": "string" }
+      }
+    },
+    "card": {
+      "oneOf": [
+        {
+          "title": "vocab",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }],
+          "type": "object",
+          "required": ["type", "term", "translation"],
+          "properties": {
+            "type": { "const": "vocab" },
+            "term": { "$ref": "#/$defs/text", "description": "Correct spelling in the target language (stress marks allowed)." },
+            "reading": { "type": "string", "description": "Pronunciation / transliteration." },
+            "translation": { "$ref": "#/$defs/text", "description": "Alternatives separated by ';', optional parts in (parentheses)." },
+            "explanation": { "type": "string" },
+            "accept": { "$ref": "#/$defs/stringList" },
+            "examples": { "type": "array", "items": { "$ref": "#/$defs/example" } }
+          }
+        },
+        {
+          "title": "choice",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }, { "$ref": "#/$defs/choiceFields" }],
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "choice" } }
+        },
+        {
+          "title": "text",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }, { "$ref": "#/$defs/textFields" }],
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "text" } }
+        },
+        {
+          "title": "cloze",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }, { "$ref": "#/$defs/clozeFields" }],
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "cloze" } }
+        },
+        {
+          "title": "concept",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }],
+          "type": "object",
+          "required": ["type", "title"],
+          "properties": {
+            "type": { "const": "concept" },
+            "title": { "$ref": "#/$defs/text" },
+            "topic": { "type": "string" },
+            "statement": { "type": "string", "description": "The rule or key idea in one or two sentences." },
+            "explanation": { "type": "string" },
+            "examples": { "type": "array", "items": { "$ref": "#/$defs/example" } },
+            "caution": { "type": "string", "description": "Exceptions and common mistakes." },
+            "exercises": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  { "allOf": [{ "$ref": "#/$defs/choiceFields" }], "properties": { "type": { "const": "choice" } }, "required": ["type"] },
+                  { "allOf": [{ "$ref": "#/$defs/textFields" }], "properties": { "type": { "const": "text" } }, "required": ["type"] },
+                  { "allOf": [{ "$ref": "#/$defs/clozeFields" }], "properties": { "type": { "const": "cloze" } }, "required": ["type"] }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

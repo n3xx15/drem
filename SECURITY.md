@@ -1,0 +1,106 @@
+# Security concept
+
+This document describes how Recallo protects its users and their data, which risks were considered and which controls are in place. It follows European regulation and widely used security practice. Recallo was written by an AI (see README); this concept is part of making that work reviewable.
+
+## 1. Scope and principles
+
+Recallo is a single-user desktop application for Windows. It learns, stores and schedules flashcards **entirely on the local computer**.
+
+| Principle | What it means for Recallo |
+|---|---|
+| **Local only / offline by design** | No server, no cloud sync, no account, no telemetry, no auto-update, no crash reporting. The application blocks all network requests. |
+| **Privacy by design and by default** (GDPR Art. 25) | Only learning content, progress and settings are stored. No personal data is collected, profiled or transmitted. |
+| **Data minimisation** (GDPR Art. 5(1)(c)) | Files contain what the user creates or imports, nothing else. Exports for sharing omit learning progress by default. |
+| **Least privilege** | Sandboxed renderer without Node.js access, no OS permissions, per-user installation without administrator rights, minimal CI token permissions. |
+| **Defence in depth** | Content-Security-Policy, network blocking, IPC sender checks, strict escaping and input validation each work independently. |
+| **Secure by default** | All hardening is active in every build; there are no switches to weaken it. |
+
+Explicitly **out of scope** by design: online administration, user management, remote content, plug-ins loaded at runtime.
+
+## 2. Assets and threat model
+
+**Assets:** the user's decks and learning progress (integrity and availability), the user's computer (no code execution through Recallo), the installer (authenticity).
+
+| # | Threat | Likely source | Main controls |
+|---|---|---|---|
+| T1 | Malicious deck file injects script/HTML (XSS) | Shared or AI-generated files | Escaping of all content, strict CSP without inline scripts, no `eval` |
+| T2 | Deck file crashes or freezes the app, or overwrites data | Malformed/huge files | Size limit (20 MB), schema validation per card, errors reported not thrown, import never deletes cards |
+| T3 | Renderer compromise escalates to the system | Any bug in UI code | Sandbox, context isolation, no Node.js in renderer, narrow preload API, IPC sender validation |
+| T4 | Data exfiltration or tracking | Malicious code, third-party content | All network requests cancelled, no remote resources, permissions denied |
+| T5 | Data loss or corruption | Crash during write, disk issues, faulty migration | Atomic writes with fsync, quarantine of damaged files, daily backups, pre-migration backups, no silent downgrade |
+| T6 | Compromised dependency or build pipeline | Supply chain | Zero runtime dependencies, lockfile + `npm ci`, `npm audit` in CI, Dependabot, SBOM, least-privilege workflows |
+| T7 | Tampered installer | Download from elsewhere | Releases only from this repository, SHA-256 checksums, SBOM |
+| T8 | Local attacker with the user's rights | — | Out of scope (an attacker with user rights can read any user file). Data is not encrypted at rest; use Windows account protection / BitLocker. |
+
+## 3. Technical controls
+
+### 3.1 Electron hardening
+
+Implemented according to the [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security):
+
+- `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`; DevTools disabled in packaged builds.
+- Content is served from a custom privileged scheme `app://recallo/` instead of `file://`. The protocol handler only serves files inside the application folder; path traversal is rejected (403), unknown files return 404.
+- Response headers: `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
+- `window.open` and new windows are denied, navigation away from the app origin is prevented, `<webview>` is blocked, downloads are cancelled.
+- All permission requests (camera, notifications, geolocation, …) are denied.
+- **Electron fuses** (set at build time): `RunAsNode` off, `EnableNodeOptionsEnvironmentVariable` off, `EnableNodeCliInspectArguments` off, `OnlyLoadAppFromAsar` on, `EnableEmbeddedAsarIntegrityValidation` on, `EnableCookieEncryption` on, `GrantFileProtocolExtraPrivileges` off.
+- Single-instance lock prevents two processes writing the same data file.
+
+### 3.2 Network isolation
+
+The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `ftp://` request. The CSP additionally limits `connect-src` to the app itself. There is no update check; updates are installed manually from GitHub releases.
+
+### 3.3 IPC boundary
+
+The preload script exposes six functions (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`). Every IPC handler verifies that the sender frame belongs to `app://recallo/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
+
+### 3.4 Input handling
+
+- Imported files are decoded (UTF-8, legacy code pages) and parsed as data only. Every card is validated by its card type; invalid cards are reported with index and reason.
+- All user and file content passes through a single escaping function before it reaches the DOM.
+- No dynamic code execution: `eval`, `new Function` and inline scripts are not used; `npm run check` fails the build if they appear.
+- Unknown fields from newer file versions are preserved but never interpreted.
+
+### 3.5 Data integrity and availability
+
+- Atomic save: write to `library.json.tmp`, `fsync`, rename.
+- A damaged data file is copied to `library.json.damaged-<timestamp>` and the user is informed; nothing is overwritten.
+- Daily backup (14 kept) and a backup before each schema migration in `%APPDATA%\Lernsystem\backups`.
+- Migrations run step by step from the stored `schemaVersion`. Data written by a newer version is not loaded and never overwritten; the user is asked to update the app.
+- Uninstalling keeps user data unless the user explicitly confirms deletion.
+
+## 4. Secure development and supply chain
+
+| Control | Implementation |
+|---|---|
+| Dependencies | No runtime dependencies. Build tools only: Electron, electron-builder. Vulnerable transitive packages are pinned via `overrides`. |
+| Reproducible installs | `package-lock.json`, `npm ci` in CI. |
+| Vulnerability scanning | `npm audit --audit-level=high` blocks CI; Dependabot updates npm packages and GitHub Actions weekly. |
+| SBOM | CycloneDX SBOM (`sbom.cdx.json`) attached to every release. |
+| Integrity of releases | `SHA256SUMS.txt` attached to every release. |
+| CI permissions | Workflows default to `contents: read`; only the publishing jobs get `contents: write`. Checkout does not persist credentials. |
+| Review | Changes reach `main` via pull request with passing checks. Recommended repository settings: protect `main`, require status checks, require pull requests. |
+| Tests | Unit tests for scheduler, answer matching, import/export, migrations, folders and keyboard layouts. |
+
+**Code signing:** releases are currently **not signed**. Windows SmartScreen and antivirus software may therefore warn. Verify downloads with `SHA256SUMS.txt`. Signing (e.g. with an OV/EV certificate or a signing service) is recommended before any wider distribution and can be added to the release workflow without code changes.
+
+## 5. Standards and regulation
+
+| Framework | Relevance and how Recallo addresses it |
+|---|---|
+| **GDPR** (Regulation (EU) 2016/679) | No personal data is processed by the developer; all data stays under the user's control on the local device. Principles of Art. 5 (minimisation, integrity), Art. 25 (privacy by design/default) and Art. 32 (security of processing) are applied to the local data. No third-country transfer, no processors. |
+| **Cyber Resilience Act** (Regulation (EU) 2024/2847) | Reporting obligations apply from 11 September 2026 and the main obligations from 11 December 2027 to products with digital elements placed on the EU market. Non-monetised free and open-source software is outside its scope; Recallo is a private, non-commercial project. Its essential requirements are nevertheless used as guidance: secure by default, minimal attack surface, data integrity, no known exploitable vulnerabilities at release (audit gate), SBOM, documented vulnerability handling. A legal assessment is required before any commercial distribution. |
+| **BSI** | Orientation on BSI IT-Grundschutz (module CON.8 *Software development*) and the BSI technical guideline on the secure software lifecycle (TR-03185). |
+| **ENISA** | ENISA good practices on secure software development and supply-chain security (SBOM, dependency management). |
+| **OWASP** | OWASP ASVS (input validation, output encoding, data protection, configuration) and the OWASP guidance for Electron applications. |
+| **Accessibility** (EN 301 549 / WCAG 2.1) | Keyboard operability, visible focus, ARIA labels, sufficient contrast in light and dark themes, reduced-motion support. Not formally audited. |
+
+## 6. Reporting a vulnerability
+
+Please report security issues **privately**: contact the repository owner directly, or – once the repository is public – use GitHub's private vulnerability reporting (*Security → Report a vulnerability*). Do not open public issues for security problems.
+
+Include affected version, steps to reproduce and impact. Target response times: acknowledgement within 7 days, assessment within 14 days, fix or mitigation for high-severity issues in the next release. Fixed vulnerabilities are listed in the release notes under *Security*.
+
+## 7. Supported versions
+
+Only the latest release receives security fixes. Update by installing the newest release over the existing installation; data is migrated automatically.

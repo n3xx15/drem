@@ -1,0 +1,367 @@
+{
+  "$schema": "../schema/deck.schema.json",
+  "format": "recallo.deck",
+  "version": 1,
+  "deck": {
+    "id": "ru-grammar-1",
+    "name": "Russisch – Grammatik 1",
+    "kind": "language",
+    "language": {
+      "target": "ru",
+      "native": "de"
+    },
+    "tags": [
+      "grammar"
+    ],
+    "source": {
+      "generator": "ai",
+      "note": "Example deck"
+    }
+  },
+  "cards": [
+    {
+      "id": "R01",
+      "type": "concept",
+      "topic": "Aussprache",
+      "title": "Unbetontes О klingt wie a",
+      "statement": "Ein О, das nicht betont ist, spricht man wie ein a.",
+      "explanation": "Nur das betonte О klingt wie ein klares o. Deshalb muss man bei jedem Wort die Betonung mitlernen. Fachbegriff: Akanje.",
+      "examples": [
+        {
+          "text": "хорошо́",
+          "reading": "charaschó",
+          "translation": "gut"
+        },
+        {
+          "text": "спаси́бо",
+          "reading": "spassíba",
+          "translation": "danke"
+        },
+        {
+          "text": "Москва́",
+          "reading": "maskwá",
+          "translation": "Moskau"
+        },
+        {
+          "text": "коро́ва",
+          "reading": "karówa",
+          "translation": "Kuh"
+        }
+      ],
+      "caution": "Im Ukrainischen bleibt das unbetonte О ein klares o.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Wie spricht man „молоко́“ (Milch)?",
+          "options": [
+            "malakó",
+            "molokó",
+            "malako"
+          ],
+          "answer": "malakó"
+        },
+        {
+          "type": "choice",
+          "question": "Welches О in „коро́ва“ klingt wie ein klares o?",
+          "options": [
+            "das erste",
+            "das zweite",
+            "keins"
+          ],
+          "answer": "das zweite"
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "type": "concept",
+      "topic": "Aussprache",
+      "title": "Weiche Konsonanten",
+      "statement": "Vor Е, Ё, И, Ю, Я und vor dem Weichheitszeichen Ь wird ein Konsonant weich gesprochen.",
+      "explanation": "Weich heißt: Die Zunge drückt gegen den Gaumen, als käme ein leichtes j hinterher. Fachbegriff: Palatalisierung.",
+      "examples": [
+        {
+          "text": "меня́",
+          "reading": "minjá",
+          "translation": "mich"
+        },
+        {
+          "text": "тебя́",
+          "reading": "tibjá",
+          "translation": "dich"
+        },
+        {
+          "text": "Белару́сь",
+          "reading": "bjelarús'",
+          "translation": "Belarus"
+        }
+      ],
+      "caution": "Bei „спаси́бо“ ist nichts weich: Es heißt spassíba, nicht spjassíba.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Welcher Buchstabe macht den Konsonanten davor weich?",
+          "options": [
+            "Я",
+            "А",
+            "О"
+          ],
+          "answer": "Я"
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "type": "concept",
+      "topic": "Satzbau",
+      "title": "Kein „sein“ im Präsens",
+      "statement": "Im Präsens lässt man das Verb „sein“ einfach weg.",
+      "explanation": "Wo im Deutschen „ich bin“ oder „das ist“ steht, stehen im Russischen nur die beiden Wörter nebeneinander. Geschrieben steht manchmal ein Gedankenstrich dazwischen.",
+      "examples": [
+        {
+          "text": "Я Jonas.",
+          "reading": "ja jonas",
+          "translation": "Ich bin Jonas."
+        },
+        {
+          "text": "Я рад.",
+          "reading": "ja rat",
+          "translation": "Ich freue mich. (wörtlich: Ich froh.)"
+        },
+        {
+          "text": "Э́то Москва́.",
+          "reading": "éta maskwá",
+          "translation": "Das ist Moskau."
+        }
+      ],
+      "caution": "In der Vergangenheit und Zukunft braucht man „sein“ wieder.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Wie sagt man „Ich bin Claude“?",
+          "options": [
+            "Я Клод.",
+            "Я есть Клод.",
+            "Меня Клод."
+          ],
+          "answer": "Я Клод."
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "type": "concept",
+      "topic": "Geschlecht",
+      "title": "Geschlecht an der Endung erkennen",
+      "statement": "Nomen auf Konsonant sind meist männlich, auf -а/-я meist weiblich, auf -о/-е meist sächlich.",
+      "explanation": "Anders als im Deutschen verrät meist die Endung das Geschlecht. Artikel wie der, die, das gibt es nicht.",
+      "examples": [
+        {
+          "text": "кот",
+          "reading": "kot",
+          "translation": "Kater (m)"
+        },
+        {
+          "text": "сова́",
+          "reading": "sawá",
+          "translation": "Eule (f)"
+        },
+        {
+          "text": "у́тро",
+          "reading": "útra",
+          "translation": "Morgen (n)"
+        }
+      ],
+      "caution": "Männernamen auf -а/-я sind trotzdem männlich, etwa Ва́ся. Wörter auf -ь können männlich oder weiblich sein (Белару́сь ist weiblich).",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Welches Geschlecht hat „нора́“?",
+          "options": [
+            "männlich",
+            "weiblich",
+            "sächlich"
+          ],
+          "answer": "weiblich"
+        },
+        {
+          "type": "choice",
+          "question": "Welches Geschlecht hat „со́лнышко“?",
+          "options": [
+            "männlich",
+            "weiblich",
+            "sächlich"
+          ],
+          "answer": "sächlich"
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "type": "concept",
+      "topic": "Adjektive",
+      "title": "Adjektive passen sich dem Geschlecht an",
+      "statement": "Adjektive enden männlich auf -ый oder -ой, weiblich auf -ая, sächlich auf -ое.",
+      "explanation": "Das Adjektiv steht vor dem Nomen und übernimmt dessen Geschlecht. -ой steht, wenn die Endung betont ist.",
+      "examples": [
+        {
+          "text": "краси́вый кот",
+          "reading": "krassíwyj kot",
+          "translation": "schöner Kater"
+        },
+        {
+          "text": "краси́вая сова́",
+          "reading": "krassíwaja sawá",
+          "translation": "schöne Eule"
+        },
+        {
+          "text": "краси́вое у́тро",
+          "reading": "krassíwaje útra",
+          "translation": "schöner Morgen"
+        },
+        {
+          "text": "тупо́й",
+          "reading": "tupój",
+          "translation": "dumm (m, Endung betont)"
+        }
+      ],
+      "caution": "Auch bei „Ich bin …“ zählt das Geschlecht der Person: Eine Frau sagt „Я тупа́я“ und „Я ра́да“.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Wie heißt „sehr schöne Eule“?",
+          "options": [
+            "о́чень краси́вая сова́",
+            "о́чень краси́вый сова́",
+            "о́чень краси́во сова́"
+          ],
+          "answer": "о́чень краси́вая сова́"
+        },
+        {
+          "type": "choice",
+          "question": "Wie heißt „weißer Kater“?",
+          "options": [
+            "бе́лый кот",
+            "бе́лая кот",
+            "бе́лое кот"
+          ],
+          "answer": "бе́лый кот"
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "type": "concept",
+      "topic": "Adverb",
+      "title": "Mit -о wird ein Adverb oder „das ist …“",
+      "statement": "Ersetzt man die Adjektivendung durch -о, entsteht ein Adverb oder ein Kurzsatz wie „das ist …“.",
+      "explanation": "краси́вый beschreibt ein Ding, краси́во beschreibt eine Situation oder wie etwas gemacht ist.",
+      "examples": [
+        {
+          "text": "О́чень краси́во!",
+          "reading": "ótschen' krassíwa",
+          "translation": "Das ist sehr schön!"
+        },
+        {
+          "text": "хорошо́",
+          "reading": "charaschó",
+          "translation": "gut (zu хоро́ший)"
+        },
+        {
+          "text": "отли́чно",
+          "reading": "atlítschna",
+          "translation": "prima (zu отли́чный)"
+        }
+      ],
+      "caution": "Vor einem Nomen steht immer die Adjektivform, nie die -о-Form.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Was sagt man, wenn ein Bild schön ist?",
+          "options": [
+            "Краси́во!",
+            "Краси́вый!",
+            "Краси́вая!"
+          ],
+          "answer": "Краси́во!"
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "type": "concept",
+      "topic": "Wortbildung",
+      "title": "Verkleinerungsformen",
+      "statement": "Endungen wie -ик, -ок, -ка, -енька machen ein Wort klein oder zärtlich.",
+      "explanation": "Wie -chen und -lein im Deutschen oder -olus im Lateinischen. Russisch benutzt sie sehr oft, besonders bei Namen und Kosenamen.",
+      "examples": [
+        {
+          "text": "кот → ко́тик",
+          "reading": "kot → kótik",
+          "translation": "Kater → Kätzchen"
+        },
+        {
+          "text": "дура́к → дурачо́к",
+          "reading": "durák → duratschók",
+          "translation": "Dummkopf → Dummerchen"
+        },
+        {
+          "text": "Ма́ша → Ма́шенька",
+          "reading": "máscha → máschenka",
+          "translation": "Mascha → zärtlich"
+        }
+      ],
+      "caution": "Nicht jede Form ist lieb: Ма́шка klingt eher salopp oder frech.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Welche Form von Ма́ша ist am zärtlichsten?",
+          "options": [
+            "Ма́шенька",
+            "Ма́шка",
+            "Ма́ша"
+          ],
+          "answer": "Ма́шенька"
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "type": "concept",
+      "topic": "Fälle",
+      "title": "Sechs Fälle",
+      "statement": "Russisch hat sechs Fälle: Nominativ, Genitiv, Dativ, Akkusativ, Instrumental und Präpositiv.",
+      "explanation": "Die ersten vier funktionieren ähnlich wie im Deutschen. Der Instrumental entspricht dem lateinischen Ablativ („mit etwas“), der Präpositiv dem Lokativ und steht nur nach Präpositionen wie в (in) oder о (über). Die Endungen kommen ab Woche 6 als eigene Regeln dazu.",
+      "examples": [
+        {
+          "text": "Э́то Москва́.",
+          "reading": "éta maskwá",
+          "translation": "Das ist Moskau. (Nominativ)"
+        },
+        {
+          "text": "Я ви́жу Москву́.",
+          "reading": "ja wíschu maskwú",
+          "translation": "Ich sehe Moskau. (Akkusativ)"
+        },
+        {
+          "text": "в Москве́",
+          "reading": "w maskwjé",
+          "translation": "in Moskau (Präpositiv)"
+        }
+      ],
+      "caution": "Einen Vokativ gibt es nur noch in Resten wie „Бо́же!“. Der Genitiv wird viel öfter gebraucht als im Deutschen, etwa nach Zahlen und bei Verneinung.",
+      "exercises": [
+        {
+          "type": "choice",
+          "question": "Welcher russische Fall entspricht ungefähr dem lateinischen Lokativ?",
+          "options": [
+            "Präpositiv",
+            "Instrumental",
+            "Genitiv"
+          ],
+          "answer": "Präpositiv"
+        }
+      ]
+    }
+  ]
+}
