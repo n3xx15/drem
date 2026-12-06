@@ -2,9 +2,10 @@ name: CI
 
 # Feature branches and pull requests: checks, tests and a Windows build.
 # Pushes to feature branches also refresh a rolling pre-release "preview-<branch>".
+# Dependabot branches are checked through their pull requests only.
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, "dependabot/**"]
   pull_request:
     branches: [main]
 
@@ -88,7 +89,7 @@ jobs:
 
   preview-release:
     name: Preview pre-release
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.actor != 'dependabot[bot]'
     needs: build-windows
     runs-on: ubuntu-latest
     permissions:
