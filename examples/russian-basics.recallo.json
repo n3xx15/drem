@@ -1,0 +1,210 @@
+{
+  "$schema": "../schema/deck.schema.json",
+  "format": "recallo.deck",
+  "version": 1,
+  "deck": {
+    "id": "ru-basics",
+    "name": "Russisch – Grundwortschatz",
+    "kind": "language",
+    "language": {
+      "target": "ru",
+      "native": "de"
+    }
+  },
+  "cards": [
+    {
+      "id": "privet",
+      "type": "vocab",
+      "term": "приве́т",
+      "reading": "priwjét",
+      "translation": "hallo",
+      "explanation": "informelle Begrüßung"
+    },
+    {
+      "id": "zdravstvuyte",
+      "type": "vocab",
+      "term": "здра́вствуйте",
+      "reading": "sdráßtwujtje",
+      "translation": "guten Tag",
+      "explanation": "formell; das erste в ist stumm"
+    },
+    {
+      "id": "spasibo",
+      "type": "vocab",
+      "term": "спаси́бо",
+      "reading": "spassíba",
+      "translation": "danke"
+    },
+    {
+      "id": "pozhaluysta",
+      "type": "vocab",
+      "term": "пожа́луйста",
+      "reading": "paschálußta",
+      "translation": "bitte",
+      "explanation": "auch: gern geschehen"
+    },
+    {
+      "id": "da",
+      "type": "vocab",
+      "term": "да",
+      "reading": "da",
+      "translation": "ja"
+    },
+    {
+      "id": "net",
+      "type": "vocab",
+      "term": "нет",
+      "reading": "njet",
+      "translation": "nein"
+    },
+    {
+      "id": "voda",
+      "type": "vocab",
+      "term": "вода́",
+      "reading": "wadá",
+      "translation": "Wasser",
+      "explanation": "f."
+    },
+    {
+      "id": "khleb",
+      "type": "vocab",
+      "term": "хлеб",
+      "reading": "chljep",
+      "translation": "Brot",
+      "explanation": "m.; б am Wortende klingt wie p"
+    },
+    {
+      "id": "moloko",
+      "type": "vocab",
+      "term": "молоко́",
+      "reading": "malakó",
+      "translation": "Milch",
+      "explanation": "n."
+    },
+    {
+      "id": "kot",
+      "type": "vocab",
+      "term": "кот",
+      "reading": "kot",
+      "translation": "Kater",
+      "explanation": "m."
+    },
+    {
+      "id": "sobaka",
+      "type": "vocab",
+      "term": "соба́ка",
+      "reading": "sabáka",
+      "translation": "Hund",
+      "explanation": "f."
+    },
+    {
+      "id": "dom",
+      "type": "vocab",
+      "term": "дом",
+      "reading": "dom",
+      "translation": "Haus",
+      "explanation": "m."
+    },
+    {
+      "id": "kniga",
+      "type": "vocab",
+      "term": "кни́га",
+      "reading": "kníga",
+      "translation": "Buch",
+      "explanation": "f."
+    },
+    {
+      "id": "drug",
+      "type": "vocab",
+      "term": "друг",
+      "reading": "druk",
+      "translation": "Freund",
+      "explanation": "m.; г am Wortende klingt wie k"
+    },
+    {
+      "id": "khorosho",
+      "type": "vocab",
+      "term": "хорошо́",
+      "reading": "charaschó",
+      "translation": "gut",
+      "explanation": "Adverb"
+    },
+    {
+      "id": "plokho",
+      "type": "vocab",
+      "term": "пло́хо",
+      "reading": "plócha",
+      "translation": "schlecht",
+      "explanation": "Adverb"
+    },
+    {
+      "id": "bolshoy",
+      "type": "vocab",
+      "term": "большо́й",
+      "reading": "balschój",
+      "translation": "groß",
+      "explanation": "Adjektiv, m."
+    },
+    {
+      "id": "malenkiy",
+      "type": "vocab",
+      "term": "ма́ленький",
+      "reading": "málenkij",
+      "translation": "klein",
+      "explanation": "Adjektiv, m."
+    },
+    {
+      "id": "segodnya",
+      "type": "vocab",
+      "term": "сего́дня",
+      "reading": "ssewódnja",
+      "translation": "heute",
+      "explanation": "г wird hier wie w gesprochen"
+    },
+    {
+      "id": "zavtra",
+      "type": "vocab",
+      "term": "за́втра",
+      "reading": "sáftra",
+      "translation": "morgen"
+    },
+    {
+      "id": "govorit",
+      "type": "vocab",
+      "term": "говори́ть",
+      "reading": "gawarít'",
+      "translation": "sprechen; reden",
+      "explanation": "я говорю́, ты говори́шь"
+    },
+    {
+      "id": "ponimat",
+      "type": "vocab",
+      "term": "понима́ть",
+      "reading": "panimát'",
+      "translation": "verstehen",
+      "explanation": "я понима́ю"
+    },
+    {
+      "id": "ya",
+      "type": "vocab",
+      "term": "я",
+      "reading": "ja",
+      "translation": "ich"
+    },
+    {
+      "id": "ty",
+      "type": "vocab",
+      "term": "ты",
+      "reading": "ty",
+      "translation": "du",
+      "explanation": "informell"
+    },
+    {
+      "id": "cloze-rad",
+      "type": "cloze",
+      "text": "Я {{рад}} тебя́ ви́деть.",
+      "translation": "Ich freue mich, dich zu sehen.",
+      "hint": "froh (m.)"
+    }
+  ]
+}
