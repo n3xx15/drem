@@ -74,7 +74,7 @@ jobs:
           sha256sum Recallo-Setup-*.exe > SHA256SUMS.txt
           cd ..
           npm sbom --sbom-format cyclonedx --omit dev > dist/sbom.cdx.json
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: Recallo-${{ steps.version.outputs.version }}
           path: |
