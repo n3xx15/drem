@@ -1,5 +1,5 @@
 import { cardTypes, getCardType } from "../../core/cardTypes/index.js";
-import { languageName, layoutFor } from "../../core/languages/index.js";
+import { layoutFor } from "../../core/languages/index.js";
 import {
   cardsOf, childFolders, deckById, deckIdsUnder, decksIn, folderById, folderPath, removeDeck, removeFolder, stats,
 } from "../../core/library.js";
@@ -7,24 +7,24 @@ import { newProgress } from "../../core/scheduler.js";
 import { answerSummary, typeChip } from "../cardViews.js";
 import { phaseChartHtml, progressStrip, tilesHtml } from "../components/progress.js";
 import { confirmDialog, popupMenu, toast } from "../components/overlay.js";
-import { editCard, editDeck, editFolder, exportDialog, importFlow, layoutName, moveDialog } from "../dialogs.js";
-import { $, esc, formatDue, icon, on, phaseChip, plural } from "../dom.js";
+import { editCard, editDeck, editFolder, exportDialog, importFlow, moveDialog } from "../dialogs.js";
+import { $, esc, formatDue, icon, on, phaseChip } from "../dom.js";
+import { cardTypeLabel, languageLabel, layoutLabel, locale, t } from "../i18n.js";
 import { store } from "../store.js";
 import { startStudy } from "./study.js";
 
-const byName = (a, b) => a.name.localeCompare(b.name, "de");
+const byName = (a, b) => a.name.localeCompare(b.name, locale());
 
 function breadcrumb(folderId) {
   const parts = folderPath(store.library, folderId);
-  return `<nav class="crumbs" aria-label="Pfad"><button class="crumb" data-crumb="">Bibliothek</button>${parts
+  return `<nav class="crumbs" aria-label="${t("nav.path")}"><button class="crumb" data-crumb="">${t("nav.library")}</button>${parts
     .map((f) => `<span>›</span><button class="crumb" data-crumb="${f.id}">${esc(f.name)}</button>`).join("")}</nav>`;
 }
 
-function deckMeta(deck, s) {
-  const lang = deck.kind === "language"
-    ? `${languageName(deck.language.target)} → ${languageName(deck.language.native)}`
-    : `Allgemein · ${languageName(deck.contentLanguage)}`;
-  return `${esc(lang)} · ${plural(s.total, "Karte", "Karten")}`;
+function deckLanguageText(deck) {
+  return deck.kind === "language"
+    ? `${languageLabel(deck.language.target)} → ${languageLabel(deck.language.native)}`
+    : t("deck.generalIn", { language: languageLabel(deck.contentLanguage) });
 }
 
 function gridHtml(folders, decks) {
@@ -36,16 +36,16 @@ function gridHtml(folders, decks) {
       const s = stats(lib, new Set(ids));
       return `<div class="card deck-card" data-go-folder="${f.id}" tabindex="0">
         <div class="deck-card-head"><div>${icon("folder", "big-ic")}<h3>${esc(f.name)}</h3>
-          <div class="meta">${plural(ids.length, "Kartei", "Karteien")} · ${plural(s.total, "Karte", "Karten")}</div></div>${s.due ? `<span class="badge">${s.due}</span>` : ""}</div>
+          <div class="meta">${t("count.decks", { count: ids.length })} · ${t("count.cards", { count: s.total })}</div></div>${s.due ? `<span class="badge">${s.due}</span>` : ""}</div>
         ${progressStrip(s)}</div>`;
     }).join("")}
     ${decks.map((d) => {
       const s = stats(lib, d.id);
       return `<div class="card deck-card" data-go-deck="${d.id}" tabindex="0">
         <div class="deck-card-head"><div>${icon(d.kind === "language" ? "language" : "deck", "big-ic")}<h3>${esc(d.name)}</h3>
-          <div class="meta">${deckMeta(d, s)}</div></div>${s.due ? `<span class="badge">${s.due}</span>` : ""}</div>
+          <div class="meta">${esc(deckLanguageText(d))} · ${t("count.cards", { count: s.total })}</div></div>${s.due ? `<span class="badge">${s.due}</span>` : ""}</div>
         ${progressStrip(s)}
-        <div class="actions"><button class="btn ${s.due ? "primary" : ""}" data-learn-deck="${d.id}" ${s.due ? "" : "disabled"}>${icon("play")}${s.due ? `Lernen (${s.due})` : "Nichts fällig"}</button></div>
+        <div class="actions"><button class="btn ${s.due ? "primary" : ""}" data-learn-deck="${d.id}" ${s.due ? "" : "disabled"}>${icon("play")}${s.due ? t("study.learnCount", { count: s.due }) : t("study.nothingDue")}</button></div>
       </div>`;
     }).join("")}
   </div>`;
@@ -60,10 +60,15 @@ function bindCommon(main) {
 }
 
 function emptyLibraryHtml() {
-  return `<div class="card empty"><div class="big">📚</div><h3>Noch keine Karteien</h3>
-    <p>Lege eine Kartei an oder importiere eine Datei – zum Beispiel eine, die eine KI für dich erstellt hat.</p>
-    <div class="actions center"><button class="btn" data-act="import">${icon("import")}Importieren</button>
-    <button class="btn primary" data-act="new-deck">${icon("plus")}Neue Kartei</button></div></div>`;
+  return `<div class="card empty"><div class="big">📚</div><h3>${t("home.emptyTitle")}</h3>
+    <p>${t("home.emptyText")}</p>
+    <div class="actions center"><button class="btn" data-act="import">${icon("import")}${t("nav.import")}</button>
+    <button class="btn primary" data-act="new-deck">${icon("plus")}${t("deck.new")}</button></div></div>`;
+}
+
+function learnButtons(s, learnLabel) {
+  return `<button class="btn" data-act="practice" ${s.total ? "" : "disabled"}>${icon("shuffle")}${t("study.practice")}</button>
+    <button class="btn primary lg" data-act="learn" ${s.due ? "" : "disabled"}>${icon("play")}${learnLabel}${s.due ? ` (${s.due})` : ""}</button>`;
 }
 
 // ---------------------------------------------------------------- home
@@ -72,18 +77,15 @@ export function renderHome(main) {
   const lib = store.library;
   const s = stats(lib, null);
   const hour = new Date().getHours();
-  const greeting = hour < 11 ? "Guten Morgen!" : hour < 18 ? "Hallo!" : "Guten Abend!";
+  const greeting = t(hour < 11 ? "home.greetingMorning" : hour < 18 ? "home.greetingDay" : "home.greetingEvening");
   main.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>Übersicht</h1>
-      <div class="sub">${greeting} ${s.due ? `Heute ${s.due === 1 ? "wartet 1 Karte" : `warten ${s.due} Karten`} auf dich.` : "Heute ist nichts mehr fällig."}</div></div>
-      <div class="actions">
-        <button class="btn" data-act="practice" ${s.total ? "" : "disabled"}>${icon("shuffle")}Frei üben</button>
-        <button class="btn primary lg" data-act="learn" ${s.due ? "" : "disabled"}>${icon("play")}Alle fälligen lernen${s.due ? ` (${s.due})` : ""}</button>
-      </div></div>
+    <div class="page-head"><div><h1>${t("nav.overview")}</h1>
+      <div class="sub">${greeting} ${s.due ? t("home.dueToday", { count: s.due }) : t("home.nothingDue")}</div></div>
+      <div class="actions">${learnButtons(s, t("study.learnAllDue"))}</div></div>
     ${tilesHtml(s)}${phaseChartHtml(s)}
-    <div class="section-head"><h2>Bibliothek</h2><div class="actions">
-      <button class="btn subtle" data-act="new-folder">${icon("folder")}Neuer Ordner</button>
-      <button class="btn subtle" data-act="new-deck">${icon("plus")}Neue Kartei</button></div></div>
+    <div class="section-head"><h2>${t("nav.library")}</h2><div class="actions">
+      <button class="btn subtle" data-act="new-folder">${icon("folder")}${t("folder.new")}</button>
+      <button class="btn subtle" data-act="new-deck">${icon("plus")}${t("deck.new")}</button></div></div>
     ${gridHtml(childFolders(lib, null).sort(byName), decksIn(lib, null).sort(byName)) || emptyLibraryHtml()}
   </div>`;
   bindCommon(main);
@@ -107,18 +109,16 @@ export function renderFolder(main) {
   main.innerHTML = `<div class="page">
     ${breadcrumb(folder.parentId)}
     <div class="page-head"><div><h1>${icon("folderOpen", "title-ic")}${esc(folder.name)}</h1>
-      <div class="sub">${plural(ids.size, "Kartei", "Karteien")} · ${plural(s.total, "Karte", "Karten")}</div></div>
-      <div class="actions">
-        <button class="btn" data-act="practice" ${s.total ? "" : "disabled"}>${icon("shuffle")}Frei üben</button>
-        <button class="btn primary lg" data-act="learn" ${s.due ? "" : "disabled"}>${icon("play")}Ordner lernen${s.due ? ` (${s.due})` : ""}</button>
-        <button class="icon-btn" data-act="more" aria-label="Weitere Aktionen">${icon("more")}</button>
+      <div class="sub">${t("count.decks", { count: ids.size })} · ${t("count.cards", { count: s.total })}</div></div>
+      <div class="actions">${learnButtons(s, t("study.learnFolder"))}
+        <button class="icon-btn" data-act="more" aria-label="${t("common.moreActions")}">${icon("more")}</button>
       </div></div>
     ${tilesHtml(s)}${phaseChartHtml(s)}
-    <div class="section-head"><h2>Inhalt</h2><div class="actions">
-      <button class="btn subtle" data-act="new-folder">${icon("folder")}Unterordner</button>
-      <button class="btn subtle" data-act="new-deck">${icon("plus")}Neue Kartei</button></div></div>
+    <div class="section-head"><h2>${t("folder.content")}</h2><div class="actions">
+      <button class="btn subtle" data-act="new-folder">${icon("folder")}${t("folder.subfolder")}</button>
+      <button class="btn subtle" data-act="new-deck">${icon("plus")}${t("deck.new")}</button></div></div>
     ${gridHtml(childFolders(lib, folder.id).sort(byName), decksIn(lib, folder.id).sort(byName))
-      || `<div class="card empty"><p>Dieser Ordner ist leer. Ziehe Karteien in der Seitenleiste hierher oder lege eine neue an.</p></div>`}
+      || `<div class="card empty"><p>${t("folder.emptyText")}</p></div>`}
   </div>`;
   bindCommon(main);
   on(main, "[data-act]", "click", (_e, b) => ({
@@ -127,13 +127,13 @@ export function renderFolder(main) {
     "new-deck": () => editDeck(null, { folderId: folder.id }),
     "new-folder": () => editFolder(null, { parentId: folder.id }),
     more: () => popupMenu(b, [
-      { icon: "edit", label: "Umbenennen", onClick: () => editFolder(folder) },
-      { icon: "move", label: "Verschieben nach …", onClick: () => moveDialog(folder, "folder") },
-      { icon: "import", label: "Hierher importieren", onClick: () => importFlow({ folderId: folder.id }) },
-      { icon: "export", label: "Ordner exportieren (zum Teilen)", onClick: () => exportDialog({ kind: "folder", item: folder }) },
+      { icon: "edit", label: t("common.rename"), onClick: () => editFolder(folder) },
+      { icon: "move", label: t("common.moveTo"), onClick: () => moveDialog(folder, "folder") },
+      { icon: "import", label: t("folder.importHere"), onClick: () => importFlow({ folderId: folder.id }) },
+      { icon: "export", label: t("folder.exportForSharing"), onClick: () => exportDialog({ kind: "folder", item: folder }) },
       "-",
-      { icon: "trash", label: "Ordner auflösen", danger: true, onClick: async () => {
-        if (!(await confirmDialog("Ordner auflösen?", `„${folder.name}“ wird entfernt. Enthaltene Karteien und Unterordner wandern eine Ebene nach oben – es wird nichts gelöscht.`, "Auflösen"))) return;
+      { icon: "trash", label: t("folder.dissolve"), danger: true, onClick: async () => {
+        if (!(await confirmDialog(t("folder.dissolveTitle"), t("folder.dissolveText", { name: folder.name }), t("folder.dissolveConfirm")))) return;
         const parent = folder.parentId;
         removeFolder(lib, folder.id);
         store.save();
@@ -151,28 +151,27 @@ export function renderDeck(main) {
   if (!deck) return store.go("home");
   const s = stats(lib, deck.id);
   const all = cardsOf(lib, deck.id);
-  const types = cardTypes().filter((t) => all.some((c) => c.type === t.type));
-  const langInfo = deck.kind === "language"
-    ? `${languageName(deck.language.target)} → ${languageName(deck.language.native)} · Tastatur: ${layoutName(layoutFor(deck.language.target, lib.settings))}`
-    : `Allgemeines Wissen · ${languageName(deck.contentLanguage)}`;
+  const types = cardTypes().filter((type) => all.some((c) => c.type === type.type));
+  const info = deck.kind === "language"
+    ? `${deckLanguageText(deck)} · ${t("deck.keyboard", { layout: layoutLabel(layoutFor(deck.language.target, lib.settings)) })}`
+    : deckLanguageText(deck);
   main.innerHTML = `<div class="page">
     ${breadcrumb(deck.folderId)}
-    <div class="page-head"><div><h1>${esc(deck.name)}</h1><div class="sub">${esc(langInfo)}</div>
+    <div class="page-head"><div><h1>${esc(deck.name)}</h1><div class="sub">${esc(info)}</div>
       ${deck.description ? `<p class="muted desc">${esc(deck.description)}</p>` : ""}</div>
       <div class="actions">
-        <button class="btn" data-act="add">${icon("plus")}Karte</button>
-        <button class="btn" data-act="practice" ${s.total ? "" : "disabled"}>${icon("shuffle")}Frei üben</button>
-        <button class="btn primary lg" data-act="learn" ${s.due ? "" : "disabled"}>${icon("play")}Lernen${s.due ? ` (${s.due})` : ""}</button>
-        <button class="icon-btn" data-act="more" aria-label="Weitere Aktionen">${icon("more")}</button>
+        <button class="btn" data-act="add">${icon("plus")}${t("card.short")}</button>
+        ${learnButtons(s, t("study.learn"))}
+        <button class="icon-btn" data-act="more" aria-label="${t("common.moreActions")}">${icon("more")}</button>
       </div></div>
     ${tilesHtml(s)}${phaseChartHtml(s)}
-    <div class="section-head"><h2>Karten</h2></div>
+    <div class="section-head"><h2>${t("card.plural")}</h2></div>
     <div class="toolbar">
-      <div class="search">${icon("search")}<input class="input" id="search" placeholder="Karten durchsuchen" value="${esc(store.view.search)}" aria-label="Karten durchsuchen"></div>
-      ${types.length > 1 ? `<select class="input narrow" id="typeFilter" aria-label="Nach Kartentyp filtern"><option value="">Alle Typen</option>
-        ${types.map((t) => `<option value="${t.type}" ${store.view.typeFilter === t.type ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>` : ""}
+      <div class="search">${icon("search")}<input class="input" id="search" placeholder="${t("card.search")}" value="${esc(store.view.search)}" aria-label="${t("card.search")}"></div>
+      ${types.length > 1 ? `<select class="input narrow" id="typeFilter" aria-label="${t("card.filterByType")}"><option value="">${t("card.allTypes")}</option>
+        ${types.map((type) => `<option value="${type.type}" ${store.view.typeFilter === type.type ? "selected" : ""}>${esc(cardTypeLabel(type.type))}</option>`).join("")}</select>` : ""}
       <span class="spacer"></span>
-      <button class="btn" data-act="add">${icon("plus")}Karte hinzufügen</button>
+      <button class="btn" data-act="add">${icon("plus")}${t("card.add")}</button>
     </div>
     <div class="card" id="cardList"></div>
   </div>`;
@@ -182,18 +181,18 @@ export function renderDeck(main) {
     practice: () => startStudy({ scope: deck.id, practice: true }),
     add: () => editCard(deck),
     more: () => popupMenu(b, [
-      { icon: "edit", label: "Kartei bearbeiten", onClick: () => editDeck(deck) },
-      { icon: "move", label: "Verschieben nach …", onClick: () => moveDialog(deck, "deck") },
-      { icon: "import", label: "In diese Kartei importieren", onClick: () => importFlow({ targetDeck: deck }) },
-      { icon: "export", label: "Exportieren (zum Teilen)", onClick: () => exportDialog({ kind: "deck", item: deck }) },
-      { icon: "shuffle", label: "Lernstand zurücksetzen", onClick: async () => {
-        if (!(await confirmDialog("Lernstand zurücksetzen?", `Alle Karten in „${deck.name}“ kommen zurück in Phase 1.`, "Zurücksetzen"))) return;
+      { icon: "edit", label: t("deck.edit"), onClick: () => editDeck(deck) },
+      { icon: "move", label: t("common.moveTo"), onClick: () => moveDialog(deck, "deck") },
+      { icon: "import", label: t("deck.importInto"), onClick: () => importFlow({ targetDeck: deck }) },
+      { icon: "export", label: t("deck.exportForSharing"), onClick: () => exportDialog({ kind: "deck", item: deck }) },
+      { icon: "shuffle", label: t("deck.resetProgress"), onClick: async () => {
+        if (!(await confirmDialog(t("deck.resetTitle"), t("deck.resetText", { name: deck.name }), t("deck.resetConfirm")))) return;
         for (const c of cardsOf(lib, deck.id)) c.progress = newProgress();
         store.commit();
       } },
       "-",
-      { icon: "trash", label: "Kartei löschen", danger: true, onClick: async () => {
-        if (!(await confirmDialog("Kartei löschen?", `„${deck.name}“ mit ${plural(all.length, "Karte", "Karten")} wird endgültig gelöscht.`))) return;
+      { icon: "trash", label: t("deck.delete"), danger: true, onClick: async () => {
+        if (!(await confirmDialog(t("deck.deleteTitle"), t("deck.deleteText", { name: deck.name, count: all.length })))) return;
         const folder = deck.folderId;
         removeDeck(lib, deck.id);
         store.save();
@@ -214,20 +213,21 @@ function fillList(main, deck) {
     .filter((c) => !q || getCardType(c.type).searchText(c.content).toLocaleLowerCase().includes(q));
   const box = $("#cardList", main);
   if (!cards.length) {
-    box.innerHTML = `<div class="empty">${q ? "Keine Treffer." : "Diese Kartei enthält noch keine Karten."}</div>`;
+    box.innerHTML = `<div class="empty">${q ? t("card.noResults") : t("card.emptyDeck")}</div>`;
     return;
   }
-  box.innerHTML = `<table class="table"><thead><tr><th>Karte</th><th>Details</th><th>Typ</th><th>Phase</th><th>Fällig</th><th></th></tr></thead><tbody>
+  box.innerHTML = `<table class="table"><thead><tr><th>${t("card.columnCard")}</th><th>${t("card.columnDetails")}</th><th>${t("card.columnType")}</th>
+    <th>${t("card.columnPhase")}</th><th>${t("card.columnDue")}</th><th></th></tr></thead><tbody>
     ${cards.map((c) => {
-      const t = getCardType(c.type);
+      const type = getCardType(c.type);
       return `<tr data-id="${c.id}" class="${c.suspended ? "suspended" : ""}">
-        <td class="c-title"><div class="w">${esc(t.title(c.content))}</div>${c.type === "vocab" && c.content.reading ? `<div class="p">[${esc(c.content.reading)}]</div>` : ""}</td>
+        <td class="c-title"><div class="w">${esc(type.title(c.content))}</div>${c.type === "vocab" && c.content.reading ? `<div class="p">[${esc(c.content.reading)}]</div>` : ""}</td>
         <td class="c-ans">${esc(answerSummary(c))}</td>
         <td class="c-type">${typeChip(c.type)}</td>
-        <td>${c.suspended ? `<span class="chip">${icon("pause")}Pausiert</span>` : phaseChip(c.progress.phase)}</td>
+        <td>${c.suspended ? `<span class="chip">${icon("pause")}${t("card.suspended")}</span>` : phaseChip(c.progress.phase)}</td>
         <td class="c-due muted">${formatDue(c.progress.due)}</td>
-        <td class="row-actions"><button class="icon-btn" data-edit="${c.id}" aria-label="Bearbeiten">${icon("edit")}</button>
-          <button class="icon-btn" data-del="${c.id}" aria-label="Löschen">${icon("trash")}</button></td></tr>`;
+        <td class="row-actions"><button class="icon-btn" data-edit="${c.id}" aria-label="${t("common.edit")}">${icon("edit")}</button>
+          <button class="icon-btn" data-del="${c.id}" aria-label="${t("common.delete")}">${icon("trash")}</button></td></tr>`;
     }).join("")}</tbody></table>`;
   const find = (id) => lib.cards.find((c) => c.id === id);
   box.onclick = async (e) => {
@@ -235,10 +235,10 @@ function fillList(main, deck) {
     if (edit) editCard(deck, find(edit.dataset.edit));
     if (del) {
       const card = find(del.dataset.del);
-      if (await confirmDialog("Karte löschen?", `„${getCardType(card.type).title(card.content)}“ wird endgültig gelöscht.`)) {
+      if (await confirmDialog(t("card.deleteTitle"), t("card.deleteText", { name: getCardType(card.type).title(card.content) }))) {
         lib.cards = lib.cards.filter((c) => c.id !== card.id);
         store.commit();
-        toast("Karte gelöscht");
+        toast(t("card.deleted"));
       }
     }
   };

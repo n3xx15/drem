@@ -1,4 +1,5 @@
 import { emptyLibrary } from "../core/library.js";
+import { describeError } from "../core/errors.js";
 import { migrate } from "../core/migrations.js";
 
 // Browser fallback keeps the UI usable outside Electron (development only).
@@ -7,7 +8,7 @@ const api = window.recallo ?? {
   saveLibrary: async (d) => localStorage.setItem("recallo", JSON.stringify(d)),
   openFile: async () => null,
   saveFile: async () => null,
-  info: async () => ({ name: "Recallo", version: "dev", dataFile: "localStorage" }),
+  info: async () => ({ name: "Recallo", version: "dev", dataFile: "localStorage", systemLanguages: [] }),
   openDataDir: async () => {},
 };
 
@@ -23,21 +24,21 @@ export const store = {
   session: null,
   hostKeyMap: null,
 
-  /** Loads data, migrating older schemas. Returns notices for the user. */
+  /** Loads data, migrating older schemas. Returns notices ({ key } or { error }) for the user. */
   async init() {
     this.info = await api.info().catch(() => ({}));
     const notices = [];
     const result = await api.loadLibrary();
-    if (result.error) notices.push(result.error);
+    if (result.error) notices.push({ error: result.error });
     if (result.data) {
       try {
         const { library, from } = migrate(result.data);
         this.library = library;
-        if (result.source === "legacy") notices.push("Deine Daten aus dem Vokabeltrainer wurden übernommen.");
-        else if (from && from !== library.schemaVersion) notices.push("Deine Daten wurden auf das neue Format aktualisiert. Eine Sicherung liegt im Ordner „backups“.");
+        if (result.source === "legacy") notices.push({ key: "notice.legacyImported" });
+        else if (from && from !== library.schemaVersion) notices.push({ key: "notice.migrated" });
         await this.saveNow();
       } catch (e) {
-        notices.push(e.message);
+        notices.push({ error: describeError(e) });
         this.library = emptyLibrary();
         this.readOnly = true;
       }

@@ -3,6 +3,7 @@ import { editDeck, editFolder, importFlow } from "../dialogs.js";
 import { popupMenu, toast } from "../components/overlay.js";
 import { esc, icon } from "../dom.js";
 import { store } from "../store.js";
+import { t } from "../i18n.js";
 
 const byName = (a, b) => a.name.localeCompare(b.name, "de");
 const badge = (s) => (s.due ? `<span class="badge">${s.due}</span>` : `<span class="badge muted">${s.total}</span>`);
@@ -23,7 +24,7 @@ function folderRows(parentId, depth) {
     const active = store.view.name === "folder" && store.view.folderId === f.id;
     return `<li>
       <div class="nav-item folder-row ${active ? "active" : ""}" style="--depth:${depth}" data-folder="${f.id}" data-drop="${f.id}" draggable="true" data-drag="folder:${f.id}">
-        <button class="twisty" data-toggle="${f.id}" aria-label="${open ? "Zuklappen" : "Aufklappen"}" aria-expanded="${open}">${icon("chevron", open ? "open" : "")}</button>
+        <button class="twisty" data-toggle="${f.id}" aria-label="${t(open ? "sidebar.collapse" : "sidebar.expand")}" aria-expanded="${open}">${icon("chevron", open ? "open" : "")}</button>
         <button class="folder-open" data-open-folder="${f.id}">${icon(open ? "folderOpen" : "folder")}<span class="label">${esc(f.name)}</span></button>
         ${badge(s)}
       </div>
@@ -38,16 +39,16 @@ export function renderSidebar(el) {
   const tree = folderRows(null, 0) + decksIn(lib, null).sort(byName).map((d) => deckRow(d, 0)).join("");
   el.innerHTML = `
     <div class="brand"><div class="brand-logo">R</div>${esc(store.info.name ?? "Recallo")}</div>
-    <button class="nav-item ${store.view.name === "home" ? "active" : ""}" data-nav="home">${icon("home")}<span class="label">Übersicht</span>${all.due ? `<span class="badge">${all.due}</span>` : ""}</button>
-    <div class="nav-section"><span>Bibliothek</span>
-      <button class="icon-btn" data-act="new" title="Neu" aria-label="Neue Kartei oder neuer Ordner">${icon("plus")}</button></div>
+    <button class="nav-item ${store.view.name === "home" ? "active" : ""}" data-nav="home">${icon("home")}<span class="label">${t("nav.overview")}</span>${all.due ? `<span class="badge">${all.due}</span>` : ""}</button>
+    <div class="nav-section"><span>${t("nav.library")}</span>
+      <button class="icon-btn" data-act="new" title="${t("sidebar.new")}" aria-label="${t("sidebar.newAria")}">${icon("plus")}</button></div>
     <div class="deck-scroll" data-drop="">
-      <ul class="nav-list tree">${tree || '<li class="muted small pad">Noch keine Karteien</li>'}</ul>
-      <div class="drop-root" data-drop="">Hierher ziehen = oberste Ebene</div>
+      <ul class="nav-list tree">${tree || `<li class="muted small pad">${t("sidebar.empty")}</li>`}</ul>
+      <div class="drop-root" data-drop="">${t("sidebar.dropRoot")}</div>
     </div>
     <div class="sidebar-footer">
-      <button class="nav-item" data-act="import">${icon("import")}<span class="label">Importieren</span></button>
-      <button class="nav-item ${store.view.name === "settings" ? "active" : ""}" data-nav="settings">${icon("settings")}<span class="label">Einstellungen</span></button>
+      <button class="nav-item" data-act="import">${icon("import")}<span class="label">${t("nav.import")}</span></button>
+      <button class="nav-item ${store.view.name === "settings" ? "active" : ""}" data-nav="settings">${icon("settings")}<span class="label">${t("nav.settings")}</span></button>
     </div>`;
   bind(el);
 }
@@ -67,8 +68,8 @@ function bind(el) {
       store.go("folder", { folderId: t.dataset.openFolder });
     } else if (t.dataset.act === "import") importFlow();
     else if (t.dataset.act === "new") popupMenu(t, [
-      { icon: "deck", label: "Neue Kartei", onClick: () => editDeck(null) },
-      { icon: "folder", label: "Neuer Ordner", onClick: () => editFolder(null) },
+      { icon: "deck", label: t("deck.new"), onClick: () => editDeck(null) },
+      { icon: "folder", label: t("folder.new"), onClick: () => editFolder(null) },
     ]);
   };
 
@@ -96,7 +97,7 @@ function bind(el) {
     const [kind, id] = payload.split(":");
     const target = zone.dataset.drop || null;
     if (kind === "deck") moveDeck(store.library, id, target);
-    else if (!moveFolder(store.library, id, target)) return toast("Ein Ordner kann nicht in sich selbst verschoben werden.");
+    else if (!moveFolder(store.library, id, target)) return toast(t("folder.cannotMoveIntoItself"));
     if (target) store.expanded.add(target);
     store.commit();
   };

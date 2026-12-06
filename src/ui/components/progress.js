@@ -1,15 +1,16 @@
 import { intervalDays } from "../../core/scheduler.js";
-import { esc, formatDue, phaseColor, plural } from "../dom.js";
+import { esc, formatDue, phaseColor } from "../dom.js";
+import { t } from "../i18n.js";
 import { store } from "../store.js";
 
 export function tilesHtml(s) {
   const pct = s.total ? Math.round((s.learned / s.total) * 100) : 0;
   return `<div class="tiles">
-    <div class="card tile"><div class="k">Heute fällig</div><div class="v ${s.due ? "accent" : ""}">${s.due}</div>
-      <div class="s">${s.due ? "bereit zum Lernen" : s.next ? `nächste Abfrage ${formatDue(s.next)}` : "alles erledigt"}</div></div>
-    <div class="card tile"><div class="k">Karten</div><div class="v">${s.total}</div>
-      <div class="s">${s.suspended ? `${s.suspended} pausiert` : "in allen Phasen"}</div></div>
-    <div class="card tile"><div class="k">Gelernt (Phase 6)</div><div class="v">${pct}&thinsp;%</div><div class="s">${s.learned} von ${s.total}</div></div>
+    <div class="card tile"><div class="k">${t("stats.dueToday")}</div><div class="v ${s.due ? "accent" : ""}">${s.due}</div>
+      <div class="s">${s.due ? t("stats.readyToLearn") : s.next ? t("stats.nextReview", { when: formatDue(s.next) }) : t("stats.allDone")}</div></div>
+    <div class="card tile"><div class="k">${t("stats.cards")}</div><div class="v">${s.total}</div>
+      <div class="s">${s.suspended ? t("stats.suspended", { count: s.suspended }) : t("stats.inAllPhases")}</div></div>
+    <div class="card tile"><div class="k">${t("stats.learned")}</div><div class="v">${pct}&thinsp;%</div><div class="s">${t("stats.ofTotal", { n: s.learned, total: s.total })}</div></div>
   </div>`;
 }
 
@@ -20,22 +21,22 @@ export function phaseChartHtml(s) {
     const height = (p.total / max) * 100;
     const dueHeight = p.total ? (p.due / p.total) * height : 0;
     const days = intervalDays(settings, p.phase);
-    const sub = p.due ? `<div class="bar-sub due">${p.due} fällig</div>`
-      : p.phase === 1 ? `<div class="bar-sub">sofort</div>`
-        : p.phase === 6 && days === 0 ? `<div class="bar-sub">gelernt</div>`
-          : `<div class="bar-sub">${plural(days, "Tag", "Tage")}</div>`;
+    const sub = p.due ? `<div class="bar-sub due">${t("chart.due", { count: p.due })}</div>`
+      : p.phase === 1 ? `<div class="bar-sub">${t("chart.immediately")}</div>`
+        : p.phase === 6 && days === 0 ? `<div class="bar-sub">${t("due.learned")}</div>`
+          : `<div class="bar-sub">${t("chart.days", { count: days })}</div>`;
     return `<div class="bar-col"><div class="bar-count">${p.total}</div>
       <div class="bar-track"><div class="bar-fill" style="height:${height}%;background:${phaseColor(p.phase)}"></div>
         <div class="bar-due" style="height:${dueHeight}%"></div></div>
-      <div class="bar-label">Phase ${p.phase}</div>${sub}</div>`;
+      <div class="bar-label">${t("phase.n", { n: p.phase })}</div>${sub}</div>`;
   }).join("");
   const mc = settings.choiceUntilPhase;
-  return `<div class="card card-pad"><h2>Lernfortschritt</h2>
-    <div class="chart" role="img" aria-label="Verteilung der Karten auf die sechs Phasen">${bars}</div>
+  return `<div class="card card-pad"><h2>${t("chart.title")}</h2>
+    <div class="chart" role="img" aria-label="${t("chart.aria")}">${bars}</div>
     <div class="legend">
-      ${mc >= 1 ? `<span>Phase 1–${mc}: Auswahl${settings.copyInChoicePhases ? " + Abschreiben" : ""}</span>` : ""}
-      ${mc < 6 ? `<span>Phase ${mc + 1}–6: selbst schreiben</span>` : ""}
-      <span>Schraffiert = heute fällig</span></div></div>`;
+      ${mc >= 1 ? `<span>${t(settings.copyInChoicePhases ? "chart.legendChoiceCopy" : "chart.legendChoice", { to: mc })}</span>` : ""}
+      ${mc < 6 ? `<span>${t("chart.legendWrite", { from: mc + 1 })}</span>` : ""}
+      <span>${t("chart.legendHatched")}</span></div></div>`;
 }
 
 export function progressStrip(s) {
@@ -43,4 +44,3 @@ export function progressStrip(s) {
   return `<div class="progress">${s.phases.map((p) => `<span style="width:${(p.total / s.total) * 100}%;background:${phaseColor(p.phase)}"></span>`).join("")}</div>`;
 }
 
-export const metaLine = (parts) => parts.filter(Boolean).map(esc).join(" · ");

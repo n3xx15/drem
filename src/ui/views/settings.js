@@ -1,12 +1,14 @@
 import { languages, layoutFor } from "../../core/languages/index.js";
-import { HOST_LAYOUTS, LAYOUTS, identifyHostLayout } from "../../core/languages/keyboards.js";
+import { HOST_LAYOUTS, identifyHostLayout } from "../../core/languages/keyboards.js";
 import { migrate } from "../../core/migrations.js";
 import { DEFAULT_SETTINGS } from "../../core/settings.js";
 import { decodeText } from "../../core/io/encoding.js";
+import { describeError } from "../../core/errors.js";
 import { today } from "../../core/dates.js";
 import { createKeyboard } from "../components/keyboard.js";
 import { confirmDialog, toast } from "../components/overlay.js";
 import { $, esc, icon, on } from "../dom.js";
+import { CATALOGS, errorText, languageLabel, layoutLabel, locale, systemLocale, t } from "../i18n.js";
 import { store } from "../store.js";
 
 const BACKUP_FORMAT = "recallo.backup";
@@ -25,68 +27,72 @@ function setPath(obj, path, value) {
   keys.reduce((o, k) => (o[k] ??= {}), obj)[last] = value;
 }
 
+const byLabel = (a, b) => a[1].localeCompare(b[1], locale());
+
 export function renderSettings(main) {
   const st = store.library.settings;
   const detected = store.hostKeyMap ? identifyHostLayout(store.hostKeyMap) : null;
-  const hostOptions = [["auto", `Automatisch${detected ? ` (erkannt: ${LAYOUTS[detected].name})` : store.hostKeyMap ? " (erkannt)" : ""}`],
-    ...HOST_LAYOUTS.map((id) => [id, LAYOUTS[id].name])];
+  const autoHost = detected ? t("settings.keyboardDetected", { layout: layoutLabel(detected) }) : store.hostKeyMap ? t("settings.keyboardDetectedUnknown") : "";
+  const hostOptions = [["auto", `${t("settings.auto")}${autoHost ? ` (${autoHost})` : ""}`], ...HOST_LAYOUTS.map((id) => [id, layoutLabel(id)]).sort(byLabel)];
+  const uiOptions = [["auto", t("settings.uiLanguageAuto", { language: CATALOGS[systemLocale()].meta.name })],
+    ...Object.entries(CATALOGS).map(([code, c]) => [code, c.meta.name])];
+  const sortedLanguages = languages().map((l) => ({ ...l, label: languageLabel(l.code) })).sort((a, b) => a.label.localeCompare(b.label, locale()));
   const previewLang = store.view.previewLang ?? "ru";
 
   main.innerHTML = `<div class="page narrow-page">
-    <div class="page-head"><div><h1>Einstellungen</h1><div class="sub">Änderungen werden sofort gespeichert.</div></div></div>
+    <div class="page-head"><div><h1>${t("nav.settings")}</h1><div class="sub">${t("settings.savedImmediately")}</div></div></div>
 
-    <section class="card settings-section"><h2>Darstellung</h2>
-      ${row("Farbschema", "„System“ folgt der Windows-Einstellung.", `<div class="segmented" id="theme">${[["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]]
-        .map(([v, l]) => `<button data-v="${v}" class="${st.theme === v ? "on" : ""}">${l}</button>`).join("")}</div>`)}
+    <section class="card settings-section"><h2>${t("settings.appearance")}</h2>
+      ${row(t("settings.uiLanguage"), t("settings.uiLanguageHint"), select("uiLanguage", uiOptions, st.uiLanguage))}
+      ${row(t("settings.theme"), t("settings.themeHint"), `<div class="segmented" id="theme">${[["system", t("settings.themeSystem")], ["light", t("settings.themeLight")], ["dark", t("settings.themeDark")]]
+        .map(([v, l]) => `<button data-v="${v}" class="${st.theme === v ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`)}
     </section>
 
-    <section class="card settings-section"><h2>Abfrage</h2>
-      ${row("Auswahl (Multiple Choice)", "In welchen Phasen Antworten zur Auswahl stehen. Danach wird selbst geschrieben.",
-        select("choiceUntilPhase", [0, 1, 2, 3, 4, 5, 6].map((n) => [n, n === 0 ? "Nie – immer schreiben" : n === 6 ? "Immer Auswahl" : `Phase 1–${n}`]), st.choiceUntilPhase))}
-      ${toggle("copyInChoicePhases", st.copyInChoicePhases, "Abschreiben nach der Auswahl", "In den Auswahl-Phasen wird das Wort zusätzlich abgetippt. Hat keinen Einfluss auf die Phase; Tippfehler werden sofort angezeigt.")}
-      ${row("Richtung bei Auswahl", "", select("choiceDirection", [["mixed", "Gemischt"], ["toTarget", "Übersetzung → Fremdwort"], ["toNative", "Fremdwort → Übersetzung"]], st.choiceDirection))}
-      ${row("Richtung beim Schreiben", "", select("writeDirection", [["toTarget", "Fremdwort schreiben"], ["mixed", "Gemischt"]], st.writeDirection))}
-      ${toggle("matching.ignoreMarks", st.matching.ignoreMarks, "Betonungszeichen ignorieren", "Nur reine Aussprachehilfen, z. B. вода́ = вода und ё = е im Russischen. Echte Akzente (é, ñ) zählen weiter.")}
-      ${toggle("matching.ignoreCase", st.matching.ignoreCase, "Groß-/Kleinschreibung ignorieren")}
+    <section class="card settings-section"><h2>${t("settings.questions")}</h2>
+      ${row(t("settings.choiceUntil"), t("settings.choiceUntilHint"),
+        select("choiceUntilPhase", [0, 1, 2, 3, 4, 5, 6].map((n) => [n, n === 0 ? t("settings.choiceNever") : n === 6 ? t("settings.choiceAlways") : t("settings.choicePhases", { n })]), st.choiceUntilPhase))}
+      ${toggle("copyInChoicePhases", st.copyInChoicePhases, t("settings.copy"), t("settings.copyHint"))}
+      ${row(t("settings.choiceDirection"), "", select("choiceDirection", [["mixed", t("settings.dirMixed")], ["toTarget", t("settings.dirToTarget")], ["toNative", t("settings.dirToNative")]], st.choiceDirection))}
+      ${row(t("settings.writeDirection"), "", select("writeDirection", [["toTarget", t("settings.writeToTarget")], ["mixed", t("settings.dirMixed")]], st.writeDirection))}
+      ${toggle("matching.ignoreMarks", st.matching.ignoreMarks, t("settings.ignoreMarks"), t("settings.ignoreMarksHint"))}
+      ${toggle("matching.ignoreCase", st.matching.ignoreCase, t("settings.ignoreCase"))}
     </section>
 
-    <section class="card settings-section"><h2>Tastatur</h2>
-      ${row("Deine Tastatur", "Wird für die kleinen Tastenbeschriftungen der Bildschirmtastatur genutzt.", select("keyboard.host", hostOptions, st.keyboard.host))}
-      ${toggle("keyboard.physicalMapping", st.keyboard.physicalMapping, "Echte Tastatur in der Zielschrift tippen", "Für kyrillische und griechische Schrift: Tasten werden nach ihrer Position belegt, ohne das Windows-Layout zu ändern.")}
-      <div class="set-row column"><div class="sl">Tastaturbelegung je Sprache<div class="d">Standard ist jeweils die Norm-Belegung des Landes.</div></div>
-        <div class="layout-grid">${languages().map((l) => `<label>${esc(l.name)}
+    <section class="card settings-section"><h2>${t("settings.keyboard")}</h2>
+      ${row(t("settings.hostKeyboard"), t("settings.hostKeyboardHint"), select("keyboard.host", hostOptions, st.keyboard.host))}
+      ${toggle("keyboard.physicalMapping", st.keyboard.physicalMapping, t("settings.physicalMapping"), t("settings.physicalMappingHint"))}
+      <div class="set-row column"><div class="sl">${t("settings.layouts")}<div class="d">${t("settings.layoutsHint")}</div></div>
+        <div class="layout-grid">${sortedLanguages.map((l) => `<label>${esc(l.label)}
           <select class="input" data-layout="${l.code}" ${l.layouts.length < 2 ? "disabled" : ""}>${l.layouts
-            .map((id) => `<option value="${id}" ${layoutFor(l.code, st) === id ? "selected" : ""}>${esc(LAYOUTS[id].name)}</option>`).join("")}</select></label>`).join("")}</div></div>
-      <div class="set-row column"><div class="sl">Vorschau <select class="input narrow inline" id="previewLang">${languages()
-        .map((l) => `<option value="${l.code}" ${l.code === previewLang ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
+            .map((id) => `<option value="${id}" ${layoutFor(l.code, st) === id ? "selected" : ""}>${esc(layoutLabel(id))}</option>`).join("")}</select></label>`).join("")}</div></div>
+      <div class="set-row column"><div class="sl">${t("settings.preview")} <select class="input narrow inline" id="previewLang">${sortedLanguages
+        .map((l) => `<option value="${l.code}" ${l.code === previewLang ? "selected" : ""}>${esc(l.label)}</option>`).join("")}</select></div>
         <div id="kbPreview" class="kb-preview"></div></div>
     </section>
 
-    <section class="card settings-section"><h2>Lernsystem</h2>
-      <div class="set-row"><div class="sl">Intervalle<div class="d">Tage bis zur nächsten Abfrage beim Aufstieg in die Phase. Phase 1 ist immer sofort fällig; Phase 6 mit 0 = gelernt.</div></div></div>
-      <div class="interval-grid">${[2, 3, 4, 5, 6].map((p) => `<label><span class="dot" style="background:var(--p${p})"></span>Phase ${p}
+    <section class="card settings-section"><h2>${t("settings.system")}</h2>
+      <div class="set-row"><div class="sl">${t("settings.intervals")}<div class="d">${t("settings.intervalsHint")}</div></div></div>
+      <div class="interval-grid">${[2, 3, 4, 5, 6].map((p) => `<label><span class="dot" style="background:var(--p${p})"></span>${t("phase.n", { n: p })}
         <input class="input" type="number" min="0" max="3650" data-interval="${p}" value="${st.intervals[p]}"></label>`).join("")}</div>
-      ${row("Bei falscher Antwort", "", select("wrongAnswer", [["reset", "Zurück auf Phase 1"], ["stepBack", "Eine Phase zurück"]], st.wrongAnswer))}
-      ${toggle("repeatWrongInSession", st.repeatWrongInSession, "Falsche am Ende der Runde wiederholen", "Ohne Einfluss auf die Phase.")}
-      ${row("Maximal pro Runde", "0 = alle fälligen", `<input class="input narrow" type="number" min="0" data-set="sessionLimit" data-number value="${st.sessionLimit}">`)}
+      ${row(t("settings.onWrong"), "", select("wrongAnswer", [["reset", t("settings.wrongReset")], ["stepBack", t("settings.wrongStepBack")]], st.wrongAnswer))}
+      ${toggle("repeatWrongInSession", st.repeatWrongInSession, t("settings.repeatWrong"), t("settings.repeatWrongHint"))}
+      ${row(t("settings.sessionLimit"), t("settings.sessionLimitHint"), `<input class="input narrow" type="number" min="0" data-set="sessionLimit" data-number value="${st.sessionLimit}">`)}
     </section>
 
-    <section class="card settings-section"><h2>Daten &amp; Datenschutz</h2>
-      <div class="set-row"><div class="sl">${icon("shield")} Vollständig offline<div class="d">Recallo baut keine Verbindungen ins Internet auf, sendet keine Telemetrie und hat kein Benutzerkonto. Alle Daten bleiben auf diesem Computer.</div></div></div>
-      ${row("Speicherort", "Tägliche automatische Sicherung der letzten 14 Tage im Unterordner „backups“.",
-        `<button class="btn" data-act="folder">${icon("folder")}Ordner öffnen</button>`)}
+    <section class="card settings-section"><h2>${t("settings.data")}</h2>
+      <div class="set-row"><div class="sl">${icon("shield")} ${t("settings.offline")}<div class="d">${t("settings.offlineHint")}</div></div></div>
+      ${row(t("settings.location"), t("settings.locationHint"), `<button class="btn" data-act="folder">${icon("folder")}${t("settings.openFolder")}</button>`)}
       <div class="set-row"><div class="small muted path">${esc(store.info.dataFile ?? "")}</div></div>
-      ${row("Komplettsicherung", "Alle Ordner, Karteien, Lernstände und Einstellungen in einer Datei.", `<button class="btn" data-act="backup">${icon("export")}Sicherung exportieren</button>`)}
-      ${row("Sicherung wiederherstellen", "Ersetzt alle aktuellen Daten.", `<button class="btn danger" data-act="restore">${icon("import")}Wiederherstellen …</button>`)}
-      ${row("Version", "", `<span class="muted">${esc(store.info.version ?? "")}</span>`)}
+      ${row(t("settings.backup"), t("settings.backupHint"), `<button class="btn" data-act="backup">${icon("export")}${t("settings.backupExport")}</button>`)}
+      ${row(t("settings.restore"), t("settings.restoreHint"), `<button class="btn danger" data-act="restore">${icon("import")}${t("settings.restoreButton")}</button>`)}
+      ${row(t("settings.version"), "", `<span class="muted">${esc(store.info.version ?? "")}</span>`)}
     </section>
   </div>`;
 
   const preview = () => {
     const box = $("#kbPreview", main);
-    const code = $("#previewLang", main).value;
     box.innerHTML = "";
-    box.appendChild(createKeyboard(layoutFor(code, store.library.settings), () => null));
+    box.appendChild(createKeyboard(layoutFor($("#previewLang", main).value, store.library.settings), () => null));
   };
   preview();
 
@@ -102,6 +108,7 @@ export function renderSettings(main) {
     if ("number" in el.dataset) value = Math.max(0, Number.parseInt(value, 10) || 0);
     if (key === "choiceUntilPhase") value = Number(value);
     setPath(st, key, value);
+    if (key === "uiLanguage") return store.commit();
     store.save();
     if (key === "keyboard.host") preview();
   });
@@ -120,29 +127,30 @@ export function renderSettings(main) {
 async function exportBackup() {
   const content = JSON.stringify({ format: BACKUP_FORMAT, createdAt: today(), library: store.library }, null, 1);
   const path = await store.api.saveFile({
-    title: "Sicherung exportieren", defaultName: `Recallo-Sicherung-${today()}.json`,
-    variants: [{ label: "Recallo-Sicherung (JSON)", extension: "json", content }],
+    title: t("settings.backupExport"), defaultName: `Recallo-Backup-${today()}.json`,
+    variants: [{ label: t("settings.backupFormat"), extension: "json", content }],
   });
-  if (path) toast(`Sicherung gespeichert: ${path}`, 5000);
+  if (path) toast(t("settings.backupDone", { path }), 5000);
 }
 
 async function restoreBackup() {
-  const file = await store.api.openFile({ title: "Sicherung wiederherstellen", extensions: ["json"] });
+  const file = await store.api.openFile({ title: t("settings.restore"), extensions: ["json"], filterName: t("settings.backupFormat"), allFilesName: t("import.allFiles") });
   if (!file) return;
+  if (file.error) return toast(errorText(file.error));
   let data;
   try {
     data = JSON.parse(decodeText(file.bytes));
   } catch {
-    return toast("Die Datei ist keine gültige Sicherung.");
+    return toast(t("settings.restoreInvalid"));
   }
-  if (data.format !== BACKUP_FORMAT || !data.library) return toast("Das ist keine Komplettsicherung. Für Karteien bitte „Importieren“ nutzen.", 5000);
-  if (!(await confirmDialog("Sicherung wiederherstellen?", "Alle aktuellen Daten werden durch die Sicherung ersetzt.", "Wiederherstellen"))) return;
+  if (data.format !== BACKUP_FORMAT || !data.library) return toast(t("settings.restoreNotBackup"), 5000);
+  if (!(await confirmDialog(t("settings.restoreTitle"), t("settings.restoreText"), t("settings.restoreConfirm")))) return;
   try {
     store.library = migrate(data.library).library;
   } catch (e) {
-    return toast(e.message, 6000);
+    return toast(errorText(describeError(e)), 6000);
   }
   await store.saveNow();
-  toast("Sicherung wiederhergestellt.");
+  toast(t("settings.restoreDone"));
   store.go("home");
 }

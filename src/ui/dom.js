@@ -1,4 +1,5 @@
 import { daysBetween, today } from "../core/dates.js";
+import { formatDate, t } from "./i18n.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -20,16 +21,13 @@ export function on(root, selector, event, handler) {
   });
 }
 
-export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
 export function formatDue(iso) {
-  if (iso == null) return "gelernt";
+  if (iso == null) return t("due.learned");
   const d = daysBetween(today(), iso);
-  if (d <= 0) return "heute";
-  if (d === 1) return "morgen";
-  if (d < 7) return `in ${d} Tagen`;
-  const [y, m, day] = iso.split("-");
-  return `${day}.${m}.${y}`;
+  if (d <= 0) return t("due.today");
+  if (d === 1) return t("due.tomorrow");
+  if (d < 7) return t("due.inDays", { count: d });
+  return formatDate(iso);
 }
 
 const ICONS = {
@@ -67,4 +65,4 @@ const ICONS = {
 export const icon = (name, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ""}</svg>`;
 
 export const phaseColor = (p) => `var(--p${p})`;
-export const phaseChip = (p) => `<span class="chip"><span class="dot" style="background:${phaseColor(p)}"></span>Phase ${p}</span>`;
+export const phaseChip = (p) => `<span class="chip"><span class="dot" style="background:${phaseColor(p)}"></span>${t("phase.n", { n: p })}</span>`;
