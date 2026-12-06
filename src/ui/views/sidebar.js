@@ -55,19 +55,20 @@ export function renderSidebar(el) {
 
 function bind(el) {
   el.onclick = (e) => {
-    const t = e.target.closest("[data-nav],[data-deck],[data-toggle],[data-open-folder],[data-act]");
-    if (!t) return;
-    if (t.dataset.nav) store.go(t.dataset.nav);
-    else if (t.dataset.deck) store.go("deck", { deckId: t.dataset.deck, search: "", typeFilter: "" });
-    else if (t.dataset.toggle) {
-      const id = t.dataset.toggle;
+    const target = e.target.closest("[data-nav],[data-deck],[data-toggle],[data-open-folder],[data-act]");
+    if (!target) return;
+    const { dataset } = target;
+    if (dataset.nav) store.go(dataset.nav);
+    else if (dataset.deck) store.go("deck", { deckId: dataset.deck, search: "", typeFilter: "" });
+    else if (dataset.toggle) {
+      const id = dataset.toggle;
       store.expanded.has(id) ? store.expanded.delete(id) : store.expanded.add(id);
       store.emit();
-    } else if (t.dataset.openFolder) {
-      store.expanded.add(t.dataset.openFolder);
-      store.go("folder", { folderId: t.dataset.openFolder });
-    } else if (t.dataset.act === "import") importFlow();
-    else if (t.dataset.act === "new") popupMenu(t, [
+    } else if (dataset.openFolder) {
+      store.expanded.add(dataset.openFolder);
+      store.go("folder", { folderId: dataset.openFolder });
+    } else if (dataset.act === "import") importFlow();
+    else if (dataset.act === "new") popupMenu(target, [
       { icon: "deck", label: t("deck.new"), onClick: () => editDeck(null) },
       { icon: "folder", label: t("folder.new"), onClick: () => editFolder(null) },
     ]);

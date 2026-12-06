@@ -207,6 +207,7 @@ npm ci            # install exact dependency versions
 npm start         # run the app
 npm run check     # syntax check of all modules, JSON files, forbidden constructs
 npm test          # unit tests
+npm run test:ui   # UI smoke test: clicks through the real app (Linux: xvfb-run -a npm run test:ui)
 npm run dist:win  # Windows package + installer (dist/Recallo-Setup-<version>.exe)
 ```
 

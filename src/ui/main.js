@@ -17,8 +17,8 @@ const sidebar = $("#sidebar");
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
 function applyTheme() {
-  const t = store.library.settings.theme;
-  document.documentElement.dataset.theme = t === "dark" || (t === "system" && darkQuery.matches) ? "dark" : "light";
+  const theme = store.library.settings.theme;
+  document.documentElement.dataset.theme = theme === "dark" || (theme === "system" && darkQuery.matches) ? "dark" : "light";
 }
 
 const PAGES = { home: renderHome, folder: renderFolder, deck: renderDeck, settings: renderSettings };

@@ -1,0 +1,125 @@
+// UI smoke test: starts the real Electron app, clicks through every menu, dialog and a study round,
+// and fails on any uncaught exception or console error. Run with: xvfb-run -a npm run test:ui
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const electron = createRequire(import.meta.url)("electron");
+const port = 9300 + Math.floor(Math.random() * 500);
+const dataDir = mkdtempSync(join(tmpdir(), "recallo-ui-"));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const problems = [];
+
+const app = spawn(electron, ["--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`, root], {
+  env: { ...process.env, RECALLO_DATA_DIR: dataDir, ELECTRON_ENABLE_LOGGING: "0" },
+  stdio: "ignore",
+});
+
+async function connect() {
+  for (let i = 0; i < 60; i++) {
+    await sleep(500);
+    try {
+      const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+      const page = pages.find((p) => p.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch { /* app still starting */ }
+  }
+  throw new Error("Electron did not start");
+}
+
+const ws = new WebSocket(await connect());
+await new Promise((r) => ws.addEventListener("open", r, { once: true }));
+let nextId = 0;
+const pending = new Map();
+ws.addEventListener("message", ({ data }) => {
+  const msg = JSON.parse(data);
+  if (msg.method === "Runtime.exceptionThrown") problems.push(`Exception: ${msg.params.exceptionDetails.exception?.description ?? msg.params.exceptionDetails.text}`);
+  if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") problems.push(`console.error: ${JSON.stringify(msg.params.args.map((a) => a.value ?? a.description))}`);
+  if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+});
+const send = (method, params = {}) => new Promise((resolve) => {
+  const id = ++nextId;
+  pending.set(id, resolve);
+  ws.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (code) => {
+  const r = await send("Runtime.evaluate", { expression: `(async () => { ${code} })()`, awaitPromise: true, returnByValue: true });
+  return r.result.exceptionDetails ? { error: r.result.exceptionDetails.exception?.description ?? "error" } : r.result.result.value;
+};
+const escape = () => send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape" });
+
+async function step(name, code) {
+  const r = await evaluate(code);
+  await sleep(200);
+  if (r?.error) problems.push(`${name}: ${r.error}`);
+  console.log(`${r?.error ? "✗" : "✓"} ${name}`);
+}
+
+await send("Runtime.enable");
+await sleep(1500);
+
+const menuItem = (i) => `[...document.querySelectorAll('.menu button')][${i}].click()`;
+const closeModal = `document.querySelector('.modal-foot .btn')?.click();`;
+const steps = [
+  ["sidebar: new menu", `document.querySelector('#sidebar [data-act="new"]').click()`],
+  ["create folder", `${menuItem(1)}; document.querySelector('#fn').value = 'Folder'; document.querySelector('.modal-foot .btn.primary').click()`],
+  ["new deck dialog", `document.querySelector('#sidebar [data-act="new"]').click(); ${menuItem(0)}`],
+  ["deck dialog: general kind", `document.querySelector('#dkind [data-v="general"]').click()`],
+  ["deck dialog: create", `document.querySelector('#dn').value = 'Smoke'; document.querySelector('.modal-foot .btn.primary').click()`],
+  ["card editor", `document.querySelector('[data-act="add"]').click()`],
+  ["card editor: change type", `const s = document.querySelector('#ctype'); s.value = 'concept'; s.dispatchEvent(new Event('change'))`],
+  ["card editor: save choice card", `const s = document.querySelector('#ctype'); s.value = 'choice'; s.dispatchEvent(new Event('change'));
+    document.querySelector('[data-key="question"]').value = 'Q?'; document.querySelector('[data-key="options"]').value = 'a\\nb';
+    document.querySelector('[data-key="answer"]').value = 'a'; document.querySelector('.modal-foot .btn.primary').click()`],
+  ["close editor", closeModal],
+  ["deck menu: move into folder", `document.querySelector('[data-act="more"]').click(); ${menuItem(1)};
+    const sel = document.querySelector('#mt'); sel.value = sel.options[1].value; document.querySelector('.modal-foot .btn.primary').click()`],
+  ["deck menu: export", `document.querySelector('[data-act="more"]').click(); ${menuItem(3)}`],
+  ["deck menu: edit", `${closeModal} document.querySelector('[data-act="more"]').click(); ${menuItem(0)}`],
+  ["open language deck", `${closeModal} [...document.querySelectorAll('.nav-item[data-deck]')].find((b) => b.textContent.includes('Grundwortschatz')).click()`],
+  ["edit card + keyboard", `document.querySelector('[data-edit]').click(); document.querySelector('.small-btn').click()`],
+  ["search", `${closeModal} const i = document.querySelector('#search'); i.value = 'в'; i.dispatchEvent(new Event('input'))`],
+  ["open folder", `document.querySelector('[data-open-folder]').click(); if (!document.querySelector('[data-go-deck]')) throw new Error('deck not in folder')`],
+  ["folder menu: export", `document.querySelector('[data-act="more"]').click(); ${menuItem(3)}; if (!document.querySelector('.modal')) throw new Error('no export dialog')`],
+  ["folder menu: rename", `${closeModal} document.querySelector('[data-act="more"]').click(); ${menuItem(0)}`],
+  ["settings", `${closeModal} document.querySelector('[data-nav="settings"]').click()`],
+  ["settings: keyboard preview", `const s = document.querySelector('#previewLang'); s.value = 'el'; s.dispatchEvent(new Event('change'))`],
+  ["settings: dark theme", `document.querySelector('#theme [data-v="dark"]').click()`],
+  ["settings: German UI", `const s = document.querySelector('[data-set="uiLanguage"]'); s.value = 'de'; s.dispatchEvent(new Event('change', { bubbles: true }))`],
+  ["settings: English UI", `const s = document.querySelector('[data-set="uiLanguage"]'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true }))`],
+  ["study: start", `document.querySelector('[data-nav="home"]').click(); document.querySelector('[data-act="learn"]').click()`],
+];
+for (const [name, code] of steps) await step(name, code);
+
+for (let i = 0; i < 15; i++) {
+  await step(`study: card ${i + 1}`, `
+    const intro = document.querySelector('[data-act=intro]'); if (intro) { intro.click(); return; }
+    const option = document.querySelector('.option:not([disabled])'); if (option) option.click();
+    const answer = document.querySelector('#answer'); if (answer && !answer.readOnly) { answer.value = 'x'; answer.dispatchEvent(new Event('input')); document.querySelector('[data-act=check]').click(); }
+    document.querySelector('[data-act=reveal]')?.click();
+    await new Promise((r) => setTimeout(r, 100));
+    const copy = document.querySelector('#copyInput');
+    if (copy) {
+      copy.value = [...document.querySelectorAll('#copyTarget .cg')].map((s) => s.textContent).join('').normalize('NFD').replace(/[\\u0300\\u0301]/g, '').normalize('NFC');
+      copy.dispatchEvent(new Event('input'));
+    }
+    document.querySelector('[data-act=next]:not([disabled]), [data-act=yes]')?.click();`);
+}
+await step("study: quit", `document.querySelector('[data-act="quit"]').click()`);
+await escape();
+
+ws.close();
+const exited = new Promise((r) => app.once("exit", r));
+app.kill();
+await exited;
+rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+if (problems.length) {
+  console.error(`\n${problems.length} problem(s):\n- ${problems.join("\n- ")}`);
+  process.exit(1);
+}
+console.log("\nUI smoke test passed");
+process.exit(0);
