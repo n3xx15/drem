@@ -8,21 +8,22 @@ export const KEY_ROWS = [
 
 // Each row string is aligned with KEY_ROWS; "_" marks a key that carries no letter.
 // `extra` holds characters reachable only via AltGr/dead keys, shown as an additional row.
+// `variant` is shown as is; values starting with "@" are translation keys (keyboard.variant.*).
 export const LAYOUTS = {
-  "ru-gost": { name: "Russisch – ЙЦУКЕН (GOST 6431)", rows: ["ё", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"] },
-  "uk-dstu": { name: "Ukrainisch – ЙЦУКЕН (DSTU 4336)", rows: ["'", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю"], extra: "ґ" },
-  "bg-phonetic": { name: "Bulgarisch – phonetisch (traditionell)", rows: ["ч", "явертъуиопшщю", "асдфгхйкл", "зьцжбнм"] },
-  "sr-cyrl": { name: "Serbisch – kyrillisch", rows: ["", "љњертзуиопшђж", "асдфгхјклчћ", "ѕџцвбнм"] },
-  "el-std": { name: "Griechisch – Standard", rows: ["", "_ςερτυθιοπ", "ασδφγηξκλ", "ζχψωβνμ"], extra: "άέήίόύώϊϋΐΰ" },
-  "de-qwertz": { name: "Deutsch – QWERTZ (DIN 2137)", rows: ["___________ß", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"] },
-  "ch-qwertz": { name: "Schweiz – QWERTZ", rows: ["", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"], extra: "éèà" },
-  "en-us": { name: "Englisch – QWERTY (US)", rows: ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] },
-  "en-gb": { name: "Englisch – QWERTY (UK)", rows: ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] },
-  "fr-azerty": { name: "Französisch – AZERTY", rows: ["", "azertyuiop", "qsdfghjklm", "wxcvbn"], extra: "éèàùçâêîôûëïüœ" },
-  "es-qwerty": { name: "Spanisch – QWERTY", rows: ["", "qwertyuiop", "asdfghjklñ", "zxcvbnm"], extra: "áéíóúü¿¡" },
-  "it-qwerty": { name: "Italienisch – QWERTY", rows: ["", "qwertyuiopè", "asdfghjklòà", "zxcvbnm"], extra: "ùìé" },
-  "pl-programmer": { name: "Polnisch – Programmierer (QWERTY)", rows: ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"], extra: "ąćęłńóśźż" },
-  "cs-qwertz": { name: "Tschechisch – QWERTZ", rows: ["__ěščřžýáíé", "qwertzuiopú", "asdfghjklů", "yxcvbnm"], extra: "ďťňó" },
+  "ru-gost": { lang: "ru", variant: "ЙЦУКЕН (GOST 6431)", rows: ["ё", "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"] },
+  "uk-dstu": { lang: "uk", variant: "ЙЦУКЕН (DSTU 4336)", rows: ["'", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю"], extra: "ґ" },
+  "bg-phonetic": { lang: "bg", variant: "@phoneticTraditional", rows: ["ч", "явертъуиопшщю", "асдфгхйкл", "зьцжбнм"] },
+  "sr-cyrl": { lang: "sr", variant: "@cyrillic", rows: ["", "љњертзуиопшђж", "асдфгхјклчћ", "ѕџцвбнм"] },
+  "el-std": { lang: "el", variant: "@standard", rows: ["", "_ςερτυθιοπ", "ασδφγηξκλ", "ζχψωβνμ"], extra: "άέήίόύώϊϋΐΰ" },
+  "de-qwertz": { lang: "de", variant: "QWERTZ (DIN 2137)", rows: ["___________ß", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"] },
+  "ch-qwertz": { lang: "de", region: "CH", variant: "QWERTZ", rows: ["", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"], extra: "éèà" },
+  "en-us": { lang: "en", region: "US", variant: "QWERTY", rows: ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] },
+  "en-gb": { lang: "en", region: "GB", variant: "QWERTY", rows: ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"] },
+  "fr-azerty": { lang: "fr", variant: "AZERTY", rows: ["", "azertyuiop", "qsdfghjklm", "wxcvbn"], extra: "éèàùçâêîôûëïüœ" },
+  "es-qwerty": { lang: "es", variant: "QWERTY", rows: ["", "qwertyuiop", "asdfghjklñ", "zxcvbnm"], extra: "áéíóúü¿¡" },
+  "it-qwerty": { lang: "it", variant: "QWERTY", rows: ["", "qwertyuiopè", "asdfghjklòà", "zxcvbnm"], extra: "ùìé" },
+  "pl-programmer": { lang: "pl", variant: "@programmer", rows: ["", "qwertyuiop", "asdfghjkl", "zxcvbnm"], extra: "ąćęłńóśźż" },
+  "cs-qwertz": { lang: "cs", variant: "QWERTZ", rows: ["__ěščřžýáíé", "qwertzuiopú", "asdfghjklů", "yxcvbnm"], extra: "ďťňó" },
 };
 
 /** Layouts that can describe the user's own hardware keyboard (used for key labels). */

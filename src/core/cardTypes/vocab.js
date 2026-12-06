@@ -6,7 +6,6 @@ const direction = (setting, rng) => (setting === "mixed" ? pick(["toTarget", "to
 
 export default {
   type: "vocab",
-  label: "Vokabel",
 
   fromImport(raw) {
     return compact({

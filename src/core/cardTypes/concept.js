@@ -1,4 +1,5 @@
-import { CardError, compact, examples, str } from "./fields.js";
+import { compact, examples, str } from "./fields.js";
+import { CardError, cardError } from "../errors.js";
 import { answersOf, parseChoice } from "./choice.js";
 import { parseText, textExercise } from "./text.js";
 import { clozeExercise, parseCloze } from "./cloze.js";
@@ -10,11 +11,12 @@ const PARSERS = { choice: parseChoice, text: parseText, cloze: parseCloze };
 function parseExercise(raw, i) {
   const type = str(raw?.type) || "choice";
   const parse = PARSERS[type];
-  if (!parse) throw new CardError(`exercises[${i}]: unknown type "${type}"`);
+  if (!parse) throw cardError("unknownExerciseType", { type, exercise: i });
   try {
     return { type, ...parse(raw, type) };
   } catch (e) {
-    throw new CardError(`exercises[${i}]: ${e.message}`);
+    if (!(e instanceof CardError)) throw e;
+    throw new CardError(e.code, { ...e.params, exercise: i }, `exercises[${i}]: ${e.message}`);
   }
 }
 
@@ -32,11 +34,10 @@ function choiceExercise(ex, ctx) {
 
 export default {
   type: "concept",
-  label: "Regel / Konzept",
 
   fromImport(raw) {
     const title = str(raw.title) || str(raw.statement).slice(0, 80);
-    if (!title) throw new CardError(`type "concept" requires "title" or "statement"`);
+    if (!title) throw cardError("conceptTitle");
     return compact({
       title,
       topic: str(raw.topic),
@@ -60,7 +61,7 @@ export default {
     const intro = card.progress.correct + card.progress.wrong === 0 && !ctx.isRepeat;
     const list = c.exercises ?? [];
     if (!list.length) {
-      return { ...selfCheck({ prompt: { kind: "question", text: `Kennst du „${c.title}“?` }, answer: c.statement || c.title }), intro };
+      return { ...selfCheck({ prompt: { kind: "recall", text: c.title }, answer: c.statement || c.title }), intro };
     }
     let index = Math.floor(rng() * list.length);
     if (list.length > 1 && index === card.state?.lastExercise) index = (index + 1) % list.length;

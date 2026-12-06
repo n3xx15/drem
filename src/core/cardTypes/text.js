@@ -32,7 +32,6 @@ export function textExercise(c, ctx, candidates) {
 
 export default {
   type: "text",
-  label: "Frage & Antwort",
 
   fromImport: (raw) => parseText(raw),
   toExport: (c) => ({ ...c }),

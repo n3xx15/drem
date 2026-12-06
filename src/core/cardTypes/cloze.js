@@ -1,4 +1,5 @@
-import { CardError, compact, required, str, strList } from "./fields.js";
+import { compact, required, str, strList } from "./fields.js";
+import { cardError } from "../errors.js";
 import { singleChoice, write } from "./exercises.js";
 import { containsScriptOf } from "../languages/index.js";
 
@@ -7,7 +8,7 @@ const GAP = /\{\{([^{}]+)\}\}/g;
 export function parseCloze(raw, type = "cloze") {
   const text = required(raw, "text", type);
   const gaps = [...text.matchAll(GAP)];
-  if (gaps.length !== 1) throw new CardError(`type "${type}" needs exactly one {{gap}} in "text"`);
+  if (gaps.length !== 1) throw cardError("clozeGap", { type });
   return compact({
     text,
     accept: strList(raw.accept),
@@ -39,7 +40,6 @@ export function clozeExercise(c, ctx, candidates) {
 
 export default {
   type: "cloze",
-  label: "Lückentext",
 
   fromImport: (raw) => parseCloze(raw),
   toExport: (c) => ({ ...c }),

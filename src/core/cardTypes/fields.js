@@ -1,11 +1,13 @@
 /** Small helpers shared by card type validators. Each validator receives raw import objects. */
-export class CardError extends Error {}
+import { cardError } from "../errors.js";
+
+export { CardError } from "../errors.js";
 
 export const str = (v) => (v == null ? "" : String(v).trim());
 
 export function required(raw, key, type) {
   const v = str(raw[key]);
-  if (!v) throw new CardError(`type "${type}" requires "${key}"`);
+  if (!v) throw cardError("required", { type, field: key });
   return v;
 }
 
