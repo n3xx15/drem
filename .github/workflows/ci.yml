@@ -57,7 +57,7 @@ jobs:
           slug=$(echo "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" | tr -c 'a-zA-Z0-9\n' '-' | sed 's/-\+/-/g; s/^-//; s/-$//' | cut -c1-40)
           echo "version=${base}-${slug}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           echo "slug=${slug}" >> "$GITHUB_OUTPUT"
-      - run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version
+      - run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
         shell: bash
       - name: Ensure NSIS
         shell: pwsh
