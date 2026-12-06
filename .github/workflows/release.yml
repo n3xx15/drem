@@ -29,9 +29,24 @@ jobs:
       - run: npm test
       - run: npm audit --audit-level=high
 
+  ui-smoke:
+    name: UI smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Click through the app in Electron
+        run: xvfb-run -a npm run test:ui
+
   release:
     name: Build & publish
-    needs: verify
+    needs: [verify, ui-smoke]
     runs-on: windows-latest
     permissions:
       contents: write

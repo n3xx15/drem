@@ -48,9 +48,9 @@ The first release uses the version from `package.json`. Do not edit the version 
 
 | Trigger | Jobs |
 |---|---|
-| Push to any branch except `main`, pull request to `main` | static checks, unit tests, `npm audit --audit-level=high`, Windows installer build (artifact) |
+| Push to any branch except `main`, pull request to `main` | static checks, unit tests, `npm audit --audit-level=high`, UI smoke test in Electron, Windows installer build (artifact) |
 | Push to a branch | additionally a rolling pre-release `preview-<branch>` |
-| Merge into `main` | checks and tests, release `vX.Y.Z` with installer, `SHA256SUMS.txt`, CycloneDX SBOM and generated release notes |
+| Merge into `main` | checks, unit and UI tests, release `vX.Y.Z` with installer, `SHA256SUMS.txt`, CycloneDX SBOM and generated release notes |
 
 ## Code guidelines
 
