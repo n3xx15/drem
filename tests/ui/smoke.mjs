@@ -100,7 +100,7 @@ const answerCard = `
   const option = document.querySelector('.option:not([disabled])'); if (option) option.click();
   const answer = document.querySelector('#answer');
   if (answer && !answer.readOnly) {
-    const tiles = [...document.querySelectorAll('.tile')];
+    const tiles = [...document.querySelectorAll('.letter-tile')];
     if (tiles.length) tiles.forEach((tile) => tile.click()); else { answer.value = 'x'; answer.dispatchEvent(new Event('input')); }
     document.querySelector('[data-act=check]').click();
   }
@@ -120,6 +120,16 @@ const answerCard = `
 
 for (let i = 0; i < 12; i++) await step(`study (recall): card ${i + 1}`, answerCard);
 await step("study: quit", `document.querySelector('[data-act="quit"]').click()`);
+await step("layout: stat tiles contain their text", `document.querySelector('[data-nav="home"]').click();
+  const tiles = [...document.querySelectorAll('.tiles .tile')];
+  if (tiles.length !== 3) throw new Error('expected 3 tiles, got ' + tiles.length);
+  for (const tile of tiles) {
+    const box = tile.getBoundingClientRect();
+    for (const el of tile.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > box.bottom + 0.5 || r.top < box.top - 0.5) throw new Error('text overflows tile: ' + el.textContent);
+    }
+  }`);
 await step("settings: copy mode, always, letters", `document.querySelector('[data-nav="settings"]').click();
   const set = (k, v) => { const el = document.querySelector('[data-set="' + k + '"]'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
   set('spelling.when', 'always'); set('spelling.mode', 'copy'); set('scaffold', 'letters'); set('choiceUntilPhase', '0');`);

@@ -403,7 +403,6 @@ button.twisty:hover { background: var(--surface-hover); color: var(--text); }
 .table .c-ans { color: var(--text-2); max-width: 300px; }
 
 /* Study */
-.q-lang { text-align: center; font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
 .q-term { text-align: center; font-family: var(--font-display); font-size: clamp(26px, 4.6vw, 40px); font-weight: 600; line-height: 1.2; margin: 6px 0 2px; word-break: break-word; }
 .q-reading { text-align: center; color: var(--text-3); font-style: italic; font-size: 15px; margin-top: 2px; }
 .q-question { text-align: center; font-family: var(--font-display); font-size: clamp(18px, 3vw, 24px); font-weight: 600; line-height: 1.35; margin: 4px 0; }
@@ -479,9 +478,9 @@ button.twisty:hover { background: var(--surface-hover); color: var(--text); }
 
 /* Scaffold: letter tiles and hint pattern */
 .tiles-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px auto 0; max-width: 560px; }
-.tile { min-width: 44px; height: 48px; padding: 0 10px; font-size: 22px; font-family: var(--font-display); border: 1px solid var(--border); border-bottom: 3px solid var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer; }
-.tile:hover:not(.used) { background: var(--surface-hover); border-color: var(--accent); }
-.tile.used { opacity: .3; cursor: default; }
+.letter-tile { min-width: 44px; height: 48px; padding: 0 10px; font-size: 22px; font-family: var(--font-display); border: 1px solid var(--border); border-bottom: 3px solid var(--border-strong); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.letter-tile:hover:not(.used) { background: var(--surface-hover); border-color: var(--accent); }
+.letter-tile.used { opacity: .3; cursor: default; }
 .scaffold-hint { display: flex; justify-content: center; gap: 6px; margin: 14px 0 4px; font-family: var(--font-display); font-size: 26px; font-weight: 600; }
 .scaffold-hint .sh { min-width: 22px; text-align: center; }
 .scaffold-hint .sh.blank { color: var(--text-3); }
