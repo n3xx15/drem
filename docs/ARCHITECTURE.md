@@ -42,12 +42,13 @@ Three layers with one-way dependencies:
 | `io/` | Deck/bundle/CSV import and export, legacy format, text decoding |
 | `migrations.js` | Schema migrations of stored data |
 
-## Data model (schema version 3)
+## Data model (schema version 4)
 
 ```text
 Library
-├─ schemaVersion: 3
-├─ settings      { intervals, choiceUntilPhase, copyInChoicePhases, matching, keyboard, theme, … }
+├─ schemaVersion: 4
+├─ settings      { intervals, choiceUntilPhase, spelling {when, mode, showSeconds, autoAdvance}, scaffold, scaffoldUntilPhase,
+│                  matching, keyboard, uiLanguage, theme, … }
 ├─ folders[]     { id, name, parentId }
 ├─ decks[]       { id, name, kind: language|general, language {target,native}, contentLanguage,
 │                  folderId, description, tags, source, externalId }
@@ -79,13 +80,13 @@ export default {
 An exercise is one of:
 
 ```js
-{ mode: "choice", prompt, options, correct: [indices], multi, copy?: { text, lang } }
-{ mode: "write",  prompt, answer, accepted, lang, keyboard }
+{ mode: "choice", prompt, options, correct: [indices], multi, spelling?: { text, lang } }
+{ mode: "write",  prompt, answer, accepted, lang, keyboard, scaffold?: { kind: "letters", tiles } | { kind: "hint", pattern } }
 { mode: "self",   prompt, answer }
 // plus intro: true (show concept first) and exerciseIndex (concept rotation)
 ```
 
-`checkResponse(exercise, response, settings)` evaluates all modes centrally. The UI renders exercises generically; only the feedback detail (`ui/cardViews.js`) and the editor fields are type specific.
+`checkResponse(exercise, response, settings)` evaluates all modes centrally. `spelling` is only a candidate: `needsSpelling(exercise, { correct, isNew }, settings)` decides after the answer whether the spelling practice follows (setting `spelling.when`, words of up to three letters skipped). `scaffoldFor()` adds help to writing exercises in phases up to `scaffoldUntilPhase`. The UI renders exercises generically; only the feedback detail (`ui/cardViews.js`) and the editor fields are type specific.
 
 **Adding a card type:** create `src/core/cardTypes/<type>.js`, register it, add editor fields and a detail renderer in `ui/cardViews.js`, extend the JSON schema and add tests.
 
@@ -98,14 +99,14 @@ An exercise is one of:
   layouts: ["ru-gost"] }          // keyboard layouts, first = default (national standard)
 ```
 
-Keyboard layouts (`languages/keyboards.js`) map physical key positions (`KeyboardEvent.code`) to characters. This drives three features: the on-screen keyboard, typing the target script on any hardware keyboard, and highlighting the next key in the copy exercise. Host layouts label the on-screen keys with the user's own keyboard; `identifyHostLayout` matches the Keyboard API result to a known layout.
+Keyboard layouts (`languages/keyboards.js`) map physical key positions (`KeyboardEvent.code`) to characters. This drives three features: the on-screen keyboard, typing the target script on any hardware keyboard, and highlighting the next key when copying a word. Host layouts label the on-screen keys with the user's own keyboard; `identifyHostLayout` matches the Keyboard API result to a known layout.
 
 **Adding a language:** add a pack in `languages/index.js`, a layout in `languages/keyboards.js` if needed, extend the `languageCode` enum in the schema and add a test.
 
 ## Study flow
 
 ```text
-dueCards ─▶ buildExercise ─▶ [intro] ─▶ ask ─▶ answered ─▶ [copy until correct] ─▶ recordResult ─▶ next
+dueCards ─▶ buildExercise ─▶ [intro] ─▶ ask ─▶ answered ─▶ [spelling: look ─▶ write ─▶ (look again)… until correct] ─▶ recordResult ─▶ next
                                                      └─ wrong & repeatWrongInSession ─▶ re-queued (no phase change)
 ```
 
