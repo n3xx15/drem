@@ -146,7 +146,7 @@ function scaffoldHtml(sc) {
   if (sc.kind === "hint") {
     return `<div class="scaffold-hint" aria-label="${t("study.hintPattern")}">${sc.pattern.map((ch) => `<span class="sh ${ch === "_" ? "blank" : ""}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("")}</div>`;
   }
-  return `<div class="tiles-row" role="group" aria-label="${t("study.letterTiles")}">${sc.tiles.map((ch, i) => `<button type="button" class="tile" data-tile="${i}">${esc(ch)}</button>`).join("")}</div>`;
+  return `<div class="tiles-row" role="group" aria-label="${t("study.letterTiles")}">${sc.tiles.map((ch, i) => `<button type="button" class="letter-tile" data-tile="${i}">${esc(ch)}</button>`).join("")}</div>`;
 }
 
 function spellingHtml(sp) {
@@ -310,7 +310,7 @@ function bindCard(box, c, deck) {
 
 /** Letter tiles: clicking inserts the letter; tiles already present in the input are marked as used. */
 function bindTiles(box, input, ex) {
-  const tiles = [...box.querySelectorAll(".tile")];
+  const tiles = [...box.querySelectorAll(".letter-tile")];
   const key = (ch) => normalize(ch, ex.lang, store.library.settings.matching);
   const sync = () => {
     const pool = [...input.value].map(key);
