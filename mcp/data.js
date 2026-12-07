@@ -36,6 +36,7 @@ export function createDataAccess(dataDir) {
       .map((e) => {
         try {
           const data = JSON.parse(fs.readFileSync(path.join(inboxDir, e.name), "utf8"));
+          if (Array.isArray(data.operations)) return { file: e.name, changes: data.operations.length };
           return { file: e.name, deck: data.deck?.name ?? null, cards: Array.isArray(data.cards) ? data.cards.length : 0 };
         } catch {
           return { file: e.name, deck: null, cards: 0 };

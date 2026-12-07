@@ -20,6 +20,10 @@ export const TOOLS = [
   ["recallo_validate_deck", "Check a deck with the app's import rules"],
   ["recallo_create_deck", "Queue a new deck for import"],
   ["recallo_add_cards", "Queue cards for an existing deck"],
+  ["recallo_update_cards", "Edit fields of existing cards, keeping progress"],
+  ["recallo_set_progress", "Set phase or due date, reset or pause cards"],
+  ["recallo_delete_cards", "Delete cards (backup first)"],
+  ["recallo_update_deck", "Rename a deck or move it into a folder"],
 ];
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -55,9 +59,10 @@ const manifest = {
   name: "recallo",
   display_name: "Recallo",
   version: pkg.version,
-  description: "Create and extend Recallo flashcard decks from Claude. Works locally, without network access.",
-  long_description: "Lets Claude read your Recallo folders and decks and queue new decks or cards. New content is written to a local inbox folder "
-    + "and imported by the Recallo app; the connector never changes your library or learning progress directly. Requires Recallo for Windows.",
+  description: "Create, edit and schedule Recallo flashcards from Claude. Works locally, without network access.",
+  long_description: "Lets Claude read your Recallo folders and decks, create decks and cards, edit cards, change learning progress and reorganise decks. "
+    + "Everything is written as a file to a local inbox folder and applied by the Recallo app (with a backup before changes); "
+    + "the connector never writes your library directly. Requires Recallo 1.4 or newer for changes.",
   author: { name: "n3xx15" },
   icon: "icon.png",
   server: {

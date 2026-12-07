@@ -1,6 +1,7 @@
 import { DECK_FORMAT, DECK_FORMAT_VERSION } from "../src/core/app.js";
 import { getCardType, cardTypes } from "../src/core/cardTypes/index.js";
-import { describeError } from "../src/core/errors.js";
+import { AppError, describeError } from "../src/core/errors.js";
+import { applyChanges, CHANGES_FORMAT, CHANGES_FORMAT_VERSION, MAX_OPERATIONS } from "../src/core/io/changes.js";
 import { parseImportFile } from "../src/core/io/deckFile.js";
 import { languages } from "../src/core/languages/index.js";
 import { cardsOf, deckById, folderPath, stats } from "../src/core/library.js";
@@ -14,10 +15,11 @@ export class ToolError extends Error {}
 const slugify = (s) => String(s ?? "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 const identity = (type, content, externalId) => externalId ? `id:${externalId}` : type === "vocab" ? `vocab:${content.term}\u0000${content.translation}` : null;
 
-function summary(card) {
+function summary(card, details = false) {
   const handler = getCardType(card.type);
   return {
-    id: card.externalId ?? card.id,
+    id: card.id,
+    externalId: card.externalId,
     type: card.type,
     title: handler.title(card.content),
     answer: handler.subtitle(card.content) || undefined,
@@ -26,7 +28,23 @@ function summary(card) {
     correct: card.progress.correct ?? 0,
     wrong: card.progress.wrong ?? 0,
     ...(card.suspended ? { suspended: true } : {}),
+    ...(details ? { fields: handler.toExport(card.content) } : {}),
   };
+}
+
+function resolveCard(library, ref) {
+  const r = String(ref ?? "").trim();
+  const byId = library.cards.find((c) => c.id === r);
+  if (byId) return byId.id;
+  const hits = library.cards.filter((c) => c.externalId === r);
+  if (hits.length === 1) return hits[0].id;
+  if (hits.length > 1) throw new ToolError(`Card id "${r}" exists in several decks; use the internal id from recallo_get_deck.`);
+  throw new ToolError(`No card "${r}". Use the ids from recallo_get_deck.`);
+}
+
+function checkOperations(list) {
+  if (!Array.isArray(list) || !list.length) throw new ToolError("Nothing to change.");
+  if (list.length > MAX_OPERATIONS) throw new ToolError(`At most ${MAX_OPERATIONS} changes per call.`);
 }
 
 function deckInfo(library, deck) {
@@ -119,6 +137,24 @@ const delivery = (found) => found
 export function createTools(data, { schema } = {}) {
   const load = () => data.readLibrary();
 
+  /** Dry run on a copy with the app's own rules, then queued; the app applies all operations or none. */
+  function queueChanges(buildOps, slug) {
+    const { found, library } = load();
+    const operations = buildOps(library);
+    let counts;
+    try {
+      counts = applyChanges(structuredClone(library), operations);
+    } catch (e) {
+      if (e instanceof AppError) throw new ToolError(`Nothing was changed. ${e.message}`);
+      throw e;
+    }
+    const file = data.writeInbox(slug, { format: CHANGES_FORMAT, version: CHANGES_FORMAT_VERSION, createdBy: "Claude connector", operations });
+    return {
+      queued: true, file, changes: counts,
+      note: `${delivery(found)} All changes in this call are applied together or not at all; Recallo makes a backup first.`,
+    };
+  }
+
   function write(file, slug, { validation, targetDeck, found, library }) {
     const { parsed, errors, warnings } = validation;
     const o = overlap(library, targetDeck, parsed.cards);
@@ -157,12 +193,12 @@ export function createTools(data, { schema } = {}) {
       };
     },
 
-    getDeck({ deck: ref, offset = 0, limit = 200 }) {
+    getDeck({ deck: ref, offset = 0, limit = 200, details = false }) {
       const { library } = load();
       const deck = requireDeck(library, ref);
       const all = cardsOf(library, deck.id);
       const n = Math.min(Math.max(1, limit), MAX_LIST);
-      return { deck: deckInfo(library, deck), total: all.length, offset, cards: all.slice(offset, offset + n).map(summary) };
+      return { deck: deckInfo(library, deck), total: all.length, offset, cards: all.slice(offset, offset + n).map((c) => summary(c, details)) };
     },
 
     weakCards({ deck: ref, limit = 30 } = {}) {
@@ -199,6 +235,29 @@ export function createTools(data, { schema } = {}) {
       const cleanFolder = folder.map((s) => String(s).trim()).filter(Boolean);
       const out = { format: DECK_FORMAT, version: DECK_FORMAT_VERSION, deck: file.deck, cards: file.cards, inbox: { folder: cleanFolder, createdBy: "Claude connector" } };
       return write(out, slugify(meta.externalId || meta.name), { validation, targetDeck, found, library });
+    },
+
+    setProgress({ changes }) {
+      checkOperations(changes);
+      return queueChanges((library) => changes.map((c) => ({
+        op: "setProgress", card: resolveCard(library, c.card),
+        ...Object.fromEntries(["phase", "due", "reset", "suspended"].filter((k) => c[k] !== undefined).map((k) => [k, c[k]])),
+      })), "progress");
+    },
+
+    updateCards({ cards: edits }) {
+      checkOperations(edits);
+      return queueChanges((library) => edits.map((e) => ({ op: "updateCard", card: resolveCard(library, e.card), fields: e.fields })), "edit");
+    },
+
+    deleteCards({ cards: refs }) {
+      checkOperations(refs);
+      return queueChanges((library) => refs.map((r) => ({ op: "deleteCard", card: resolveCard(library, r) })), "delete");
+    },
+
+    updateDeck({ deck: ref, name, folder, description }) {
+      if (name === undefined && folder === undefined && description === undefined) throw new ToolError("Nothing to change.");
+      return queueChanges((library) => [{ op: "updateDeck", deck: requireDeck(library, ref).id, name, folder, description }], "deck");
     },
 
     addCards({ deck: ref, cards, skipInvalid = false }) {

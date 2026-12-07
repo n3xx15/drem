@@ -110,8 +110,10 @@ test("stdio server answers MCP clients", async () => {
   await client.connect(transport);
   try {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["recallo_add_cards", "recallo_create_deck", "recallo_get_deck", "recallo_get_format",
-      "recallo_get_weak_cards", "recallo_list_library", "recallo_validate_deck"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["recallo_add_cards", "recallo_create_deck", "recallo_delete_cards", "recallo_get_deck",
+      "recallo_get_format", "recallo_get_weak_cards", "recallo_list_library", "recallo_set_progress", "recallo_update_cards",
+      "recallo_update_deck", "recallo_validate_deck"]);
+    assert.equal(tools.find((t) => t.name === "recallo_delete_cards").annotations.destructiveHint, true);
     const created = await client.callTool({ name: "recallo_create_deck", arguments: { file: deckFile([{ id: "voda2", type: "vocab", term: "вода́", translation: "Wasser" }]) } });
     assert.equal(JSON.parse(created.content[0].text).queued, true);
     const missing = await client.callTool({ name: "recallo_get_deck", arguments: { deck: "nope" } });
@@ -119,4 +121,28 @@ test("stdio server answers MCP clients", async () => {
   } finally {
     await client.close();
   }
+});
+
+test("change tools validate against the library and queue one change file", () => {
+  const { dir, deck, lib } = makeDataDir();
+  const tools = createTools(createDataAccess(dir));
+  const [a, b] = lib.cards;
+  const detailed = tools.getDeck({ deck: deck.id, limit: 1, details: true }).cards[0];
+  assert.equal(detailed.id, a.id);
+  assert.equal(detailed.fields.term, a.content.term);
+
+  const r = tools.setProgress({ changes: [{ card: a.externalId, phase: 4 }, { card: b.id, reset: true }] });
+  assert.deepEqual(r.changes, { progress: 2, content: 0, deleted: 0, decks: 0 });
+  const file = JSON.parse(fs.readFileSync(r.file, "utf8"));
+  assert.equal(file.format, "recallo.changes");
+  assert.equal(file.operations[0].card, a.id, "external ids are resolved to internal ids");
+
+  assert.throws(() => tools.setProgress({ changes: [{ card: a.id, phase: 9 }] }), /Nothing was changed.*phase/);
+  assert.throws(() => tools.updateCards({ cards: [{ card: a.id, fields: { term: "" } }] }), /Nothing was changed/);
+  assert.throws(() => tools.deleteCards({ cards: ["nope"] }), /No card/);
+  assert.equal(tools.updateCards({ cards: [{ card: a.id, fields: { explanation: "neu" } }] }).changes.content, 1);
+  assert.equal(tools.deleteCards({ cards: [b.id] }).changes.deleted, 1);
+  assert.equal(tools.updateDeck({ deck: deck.name, folder: [] }).changes.decks, 1);
+  assert.equal(tools.listLibrary().pendingImports.filter((p) => p.changes).length, 4);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "library.json"), "utf8")).cards.length, lib.cards.length, "library untouched");
 });

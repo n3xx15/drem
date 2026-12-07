@@ -27,12 +27,16 @@ const deckFile = z.object({
 const deckRef = z.string().min(1).describe("Deck id, external id or exact name from recallo_list_library");
 const skipInvalid = z.boolean().optional().describe("Queue the valid cards even if some are invalid (default false)");
 
+const cardRef = z.string().min(1).describe("Card id from recallo_get_deck (internal id or the card's own id)");
 const READ = { readOnlyHint: true, openWorldHint: false };
+const EDIT = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const DELETE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
 const server = new McpServer({ name: "recallo", version: VERSION }, {
   instructions: "Recallo is the user's offline flashcard app. Call recallo_get_format before writing cards, recallo_list_library to find existing decks, "
-    + "then recallo_create_deck or recallo_add_cards. New cards are queued in a local inbox and appear in Recallo automatically. "
+    + "then recallo_create_deck or recallo_add_cards. Existing cards can be edited, rescheduled or deleted with recallo_update_cards, "
+    + "recallo_set_progress and recallo_delete_cards. Changes are queued in a local inbox and Recallo applies them automatically. "
     + "Cards written by you are imported as they are, so keep the content correct.",
 });
 
@@ -61,8 +65,9 @@ register("recallo_list_library", {
 
 register("recallo_get_deck", {
   title: "Show deck cards",
-  description: "Lists the cards of one deck (id, type, question/term, answer, phase, correct/wrong counts). Use it to avoid duplicates.",
-  inputSchema: { deck: deckRef, offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() },
+  description: "Lists the cards of one deck (id, type, question/term, answer, phase, due, correct/wrong counts). Use it to avoid duplicates "
+    + "and to get card ids for changes. details: true adds all fields of each card (needed before editing).",
+  inputSchema: { deck: deckRef, offset: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional(), details: z.boolean().optional() },
   annotations: READ,
 }, (a) => tools.getDeck(a));
 
@@ -94,5 +99,44 @@ register("recallo_add_cards", {
   inputSchema: { deck: deckRef, cards, skipInvalid },
   annotations: WRITE,
 }, (a) => tools.addCards(a));
+
+register("recallo_set_progress", {
+  title: "Change learning progress",
+  description: "Sets the phase (1-6) of cards, their due date (YYYY-MM-DD or \"today\"; null = never in phase 6), resets them to new (reset: true) "
+    + "or pauses them (suspended). Setting a phase without due schedules the card as if it had just reached that phase. "
+    + "Only change progress when the user asks for it, e.g. \"I already know these words\".",
+  inputSchema: {
+    changes: z.array(z.object({
+      card: cardRef,
+      phase: z.number().int().min(1).max(6).optional(),
+      due: z.union([z.string(), z.null()]).optional(),
+      reset: z.boolean().optional(),
+      suspended: z.boolean().optional(),
+    })).min(1).max(2000),
+  },
+  annotations: EDIT,
+}, (a) => tools.setProgress(a));
+
+register("recallo_update_cards", {
+  title: "Edit cards",
+  description: "Changes fields of existing cards (e.g. fix a translation, add an example or explanation). Only the given fields change; "
+    + "learning progress is kept. Fields as in recallo_get_format; get the current ones with recallo_get_deck details: true.",
+  inputSchema: { cards: z.array(z.object({ card: cardRef, fields: z.record(z.string(), z.unknown()) })).min(1).max(2000) },
+  annotations: EDIT,
+}, (a) => tools.updateCards(a));
+
+register("recallo_delete_cards", {
+  title: "Delete cards",
+  description: "Deletes cards including their learning progress. Recallo makes a backup before applying it. Only use when the user asks to remove cards.",
+  inputSchema: { cards: z.array(cardRef).min(1).max(2000) },
+  annotations: DELETE,
+}, (a) => tools.deleteCards(a));
+
+register("recallo_update_deck", {
+  title: "Rename or move a deck",
+  description: "Renames a deck, changes its description or moves it into a folder path (missing folders are created; [] = top level).",
+  inputSchema: { deck: deckRef, name: z.string().min(1).optional(), description: z.string().optional(), folder: z.array(z.string().min(1)).max(8).optional() },
+  annotations: EDIT,
+}, (a) => tools.updateDeck(a));
 
 await server.connect(new StdioServerTransport());
