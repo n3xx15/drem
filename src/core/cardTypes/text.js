@@ -1,5 +1,5 @@
 import { compact, required, str, strList } from "./fields.js";
-import { selfCheck, singleChoice, write } from "./exercises.js";
+import { scaffoldFor, selfCheck, singleChoice, write } from "./exercises.js";
 import { containsScriptOf } from "../languages/index.js";
 
 const LONG_ANSWER = 60;
@@ -27,7 +27,8 @@ export function textExercise(c, ctx, candidates) {
     if (ex) return ex;
   }
   if (self) return selfCheck({ prompt, answer: c.answer });
-  return write({ prompt, answer: c.answer, accepted: c.accept, lang, keyboard: lang === langs.target && ctx.isLanguageDeck });
+  const inTarget = lang === langs.target && ctx.isLanguageDeck;
+  return write({ prompt, answer: c.answer, accepted: c.accept, lang, keyboard: inTarget, scaffold: inTarget ? scaffoldFor(c.answer, lang, ctx) : undefined });
 }
 
 export default {

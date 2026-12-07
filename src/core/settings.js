@@ -6,7 +6,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
   repeatWrongInSession: true,
   sessionLimit: 0,
   choiceUntilPhase: 2,
-  copyInChoicePhases: true,
+  spelling: {
+    when: "newAndWrong",           // always | newAndWrong | wrong | new | never
+    mode: "recall",                // recall (look, cover, write) | copy
+    showSeconds: 3,
+    autoAdvance: true,
+  },
+  scaffold: "mixed",               // mixed | letters | hint | off – help in the first writing phases
+  scaffoldUntilPhase: 3,
   choiceDirection: "mixed",        // mixed | toTarget | toNative
   writeDirection: "toTarget",      // toTarget | mixed
   matching: { ignoreCase: true, ignoreMarks: true },
