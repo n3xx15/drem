@@ -86,5 +86,6 @@ export function errorText(err) {
   const key = `error.${err?.code}`;
   let text = lookup(CATALOGS[current], key) || lookup(CATALOGS[FALLBACK], key) ? t(key, params) : err?.message ?? String(err);
   if (params.exercise != null) text = `${t("error.exercisePrefix", { n: params.exercise + 1 })} ${text}`;
+  if (params.operation != null) text = `${t("error.operationPrefix", { n: params.operation + 1 })} ${text}`;
   return text;
 }

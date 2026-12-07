@@ -156,6 +156,22 @@ writeFileSync(join(inboxDir, "20261207-120001-add-bbbbbb.json"), inboxDeck([{ id
 await waitFor("inbox: cards added to the existing deck", () => libraryCards(smokeDeck.id).length === 2 && libraryDecks().filter((d) => d.name === "Inbox Smoke").length === 1);
 writeFileSync(join(inboxDir, "20261207-120002-broken-cccccc.json"), "{ not json");
 await waitFor("inbox: broken file moved to failed/", () => readdirSync(join(inboxDir, "failed")).length === 1);
+const smokeCard = libraryCards(smokeDeck.id).find((c) => c.externalId === "i1");
+writeFileSync(join(inboxDir, "20261207-120003-progress-dddddd.json"), JSON.stringify({ format: "recallo.changes", version: 1, operations: [
+  { op: "setProgress", card: smokeCard.id, phase: 4 },
+  { op: "updateCard", card: smokeCard.id, fields: { explanation: "edited" } },
+  { op: "updateDeck", deck: smokeDeck.id, name: "Inbox Smoke" },
+] }));
+await waitFor("inbox: changes applied", () => {
+  const c = libraryCards(smokeDeck.id).find((x) => x.id === smokeCard.id);
+  return c.progress.phase === 4 && c.content.explanation === "edited";
+});
+await waitFor("inbox: backup before changes", () => readdirSync(join(dataDir, "backups")).some((f) => f.startsWith("library-before-changes-")));
+writeFileSync(join(inboxDir, "20261207-120004-bad-eeeeee.json"), JSON.stringify({ format: "recallo.changes", version: 1, operations: [
+  { op: "setProgress", card: smokeCard.id, phase: 2 }, { op: "deleteCard", card: "missing" },
+] }));
+await waitFor("inbox: invalid changes rejected as a whole", () => readdirSync(join(inboxDir, "failed")).length === 2
+  && libraryCards(smokeDeck.id).find((x) => x.id === smokeCard.id).progress.phase === 4);
 await step("inbox: deck visible in the sidebar", `if (![...document.querySelectorAll('#sidebar [data-deck]')].some((b) => b.textContent.includes('Inbox Smoke'))) throw new Error('missing');`);
 await step("settings: open inbox row", `document.querySelector('[data-nav="settings"]').click(); if (!document.querySelector('[data-act="inbox"]')) throw new Error('missing');`);
 
