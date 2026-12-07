@@ -95,20 +95,40 @@ const steps = [
 ];
 for (const [name, code] of steps) await step(name, code);
 
-for (let i = 0; i < 15; i++) {
-  await step(`study: card ${i + 1}`, `
-    const intro = document.querySelector('[data-act=intro]'); if (intro) { intro.click(); return; }
-    const option = document.querySelector('.option:not([disabled])'); if (option) option.click();
-    const answer = document.querySelector('#answer'); if (answer && !answer.readOnly) { answer.value = 'x'; answer.dispatchEvent(new Event('input')); document.querySelector('[data-act=check]').click(); }
-    document.querySelector('[data-act=reveal]')?.click();
-    await new Promise((r) => setTimeout(r, 100));
-    const copy = document.querySelector('#copyInput');
-    if (copy) {
-      copy.value = [...document.querySelectorAll('#copyTarget .cg')].map((s) => s.textContent).join('').normalize('NFD').replace(/[\\u0300\\u0301]/g, '').normalize('NFC');
-      copy.dispatchEvent(new Event('input'));
-    }
-    document.querySelector('[data-act=next]:not([disabled]), [data-act=yes]')?.click();`);
-}
+const answerCard = `
+  const intro = document.querySelector('[data-act=intro]'); if (intro) { intro.click(); return; }
+  const option = document.querySelector('.option:not([disabled])'); if (option) option.click();
+  const answer = document.querySelector('#answer');
+  if (answer && !answer.readOnly) {
+    const tiles = [...document.querySelectorAll('.tile')];
+    if (tiles.length) tiles.forEach((tile) => tile.click()); else { answer.value = 'x'; answer.dispatchEvent(new Event('input')); }
+    document.querySelector('[data-act=check]').click();
+  }
+  document.querySelector('[data-act=reveal]')?.click();
+  await new Promise((r) => setTimeout(r, 120));
+  const spell = document.querySelector('#spellBox');
+  if (spell) {
+    const word = spell.dataset.answer.normalize('NFD').replace(/[\\u0300\\u0301]/g, '').normalize('NFC');
+    document.querySelector('[data-act=spell-write]')?.click();
+    await new Promise((r) => setTimeout(r, 120));
+    const input = document.querySelector('#spellInput');
+    if (input) { input.value = word; input.dispatchEvent(new Event('input')); document.querySelector('[data-act=spell-check]')?.click(); }
+    await new Promise((r) => setTimeout(r, 120));
+    if (!document.querySelector('.spell-target.ok') && document.querySelector('#spellBox')) throw new Error('spelling not completed');
+  }
+  document.querySelector('[data-act=next]:not([disabled]), [data-act=yes]')?.click();`;
+
+for (let i = 0; i < 12; i++) await step(`study (recall): card ${i + 1}`, answerCard);
+await step("study: quit", `document.querySelector('[data-act="quit"]').click()`);
+await step("settings: copy mode, always, letters", `document.querySelector('[data-nav="settings"]').click();
+  const set = (k, v) => { const el = document.querySelector('[data-set="' + k + '"]'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+  set('spelling.when', 'always'); set('spelling.mode', 'copy'); set('scaffold', 'letters'); set('choiceUntilPhase', '0');`);
+await step("practice round", `document.querySelector('[data-nav="home"]').click(); document.querySelector('[data-act="practice"]').click()`);
+for (let i = 0; i < 8; i++) await step(`practice (letters): card ${i + 1}`, answerCard);
+await step("settings: choice phases back", `document.querySelector('[data-act="quit"]').click(); document.querySelector('[data-nav="settings"]').click();
+  const el = document.querySelector('[data-set="choiceUntilPhase"]'); el.value = '2'; el.dispatchEvent(new Event('change', { bubbles: true }));`);
+await step("practice round (copy)", `document.querySelector('[data-nav="home"]').click(); document.querySelector('[data-act="practice"]').click()`);
+for (let i = 0; i < 8; i++) await step(`practice (copy): card ${i + 1}`, answerCard);
 await step("study: quit", `document.querySelector('[data-act="quit"]').click()`);
 await escape();
 
