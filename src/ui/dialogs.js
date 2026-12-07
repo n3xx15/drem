@@ -1,7 +1,7 @@
 import { cardTypes, getCardType } from "../core/cardTypes/index.js";
 import { today } from "../core/dates.js";
 import { describeError } from "../core/errors.js";
-import { exportBundle, exportDeck, importCards, parseImportFile } from "../core/io/deckFile.js";
+import { exportBundle, exportDeck, parseImportFile } from "../core/io/deckFile.js";
 import { decodeText } from "../core/io/encoding.js";
 import { getLanguage, languages, layoutFor } from "../core/languages/index.js";
 import {
@@ -14,6 +14,7 @@ import { attachPhysicalMapping, createKeyboard } from "./components/keyboard.js"
 import { modal, toast } from "./components/overlay.js";
 import { $, esc, h } from "./dom.js";
 import { cardTypeLabel, errorText, languageLabel, locale, t } from "./i18n.js";
+import { applyImport, findExisting, importSummary, sameLanguage } from "./importer.js";
 import { store } from "./store.js";
 
 const lib = () => store.library;
@@ -191,25 +192,6 @@ export async function exportDialog(scope) {
 
 // ---------------------------------------------------------------- import
 
-function ensureFolderPath(parentId, names) {
-  let current = parentId;
-  for (const name of names) {
-    const existing = childFolders(lib(), current).find((f) => f.name === name);
-    current = (existing ?? createFolder(lib(), name, current)).id;
-  }
-  return current;
-}
-
-function sameLanguage(deck, meta) {
-  if (deck.kind !== meta.kind) return false;
-  return deck.kind !== "language" || (deck.language.target === meta.language.target && deck.language.native === meta.language.native);
-}
-
-function findExisting(meta, fallbackName) {
-  return lib().decks.find((d) => meta.externalId && d.externalId === meta.externalId)
-    ?? lib().decks.find((d) => d.name === (meta.name || fallbackName) && sameLanguage(d, meta));
-}
-
 export async function importFlow({ targetDeck = null, folderId = null } = {}) {
   const file = await store.api.openFile({
     title: t("import.dialogTitle"), extensions: ["json", "csv", "tsv", "txt"],
@@ -257,26 +239,12 @@ export async function importFlow({ targetDeck = null, folderId = null } = {}) {
   });
   if (!choice) return;
 
-  let root = choice.folder;
-  if (parsed.bundle && choice.bundleFolder) root = ensureFolderPath(root, [parsed.name || fallbackName]);
-  const totals = { added: 0, updated: 0, unchanged: 0, decks: 0 };
-  let lastDeck = null;
-  for (const d of decks) {
-    let deck = single && choice.target !== "__new" ? deckById(lib(), choice.target) : (parsed.bundle ? findExisting(d.deck, fallbackName) : null);
-    if (!deck) {
-      deck = createDeck({ ...d.deck, name: d.deck.name || fallbackName, folderId: ensureFolderPath(root, d.folder ?? []) });
-      lib().decks.push(deck);
-      totals.decks++;
-    }
-    const r = importCards(lib(), deck.id, d.cards);
-    totals.added += r.added; totals.updated += r.updated; totals.unchanged += r.unchanged;
-    lastDeck = deck;
-  }
+  const { totals, lastDeck, root } = applyImport(parsed, {
+    fallbackName, target: single ? choice.target : undefined, folderId: choice.folder, bundleFolder: choice.bundleFolder,
+  });
   if (root) store.expanded.add(root);
   await store.saveNow();
-  toast([t("import.added", { count: totals.added }), totals.updated && t("import.updated", { count: totals.updated }),
-    totals.unchanged && t("import.unchanged", { count: totals.unchanged }), totals.decks && t("import.decksCreated", { count: totals.decks })]
-    .filter(Boolean).join(" · "), 5000);
+  toast(importSummary(totals), 5000);
   if (single) store.go("deck", { deckId: lastDeck.id, search: "", typeFilter: "" });
   else store.go(root ? "folder" : "home", { folderId: root });
 }
