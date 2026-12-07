@@ -1,18 +1,11 @@
 import { importCards } from "../core/io/deckFile.js";
-import { childFolders, createDeck, createFolder, deckById } from "../core/library.js";
+import { createDeck, deckById, ensureFolderPath as ensureFolderPathIn } from "../core/library.js";
 import { t } from "./i18n.js";
 import { store } from "./store.js";
 
 const lib = () => store.library;
 
-export function ensureFolderPath(parentId, names) {
-  let current = parentId;
-  for (const name of names) {
-    const existing = childFolders(lib(), current).find((f) => f.name === name);
-    current = (existing ?? createFolder(lib(), name, current)).id;
-  }
-  return current;
-}
+export const ensureFolderPath = (parentId, names) => ensureFolderPathIn(lib(), parentId, names);
 
 export function sameLanguage(deck, meta) {
   if (deck.kind !== meta.kind) return false;

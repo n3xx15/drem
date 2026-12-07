@@ -115,6 +115,16 @@ export function folderPath(library, folderId) {
   return path;
 }
 
+/** Folder for a path of names below parentId; missing folders are created. */
+export function ensureFolderPath(library, parentId, names) {
+  let current = parentId;
+  for (const name of names) {
+    const existing = childFolders(library, current).find((f) => f.name === name);
+    current = (existing ?? createFolder(library, name, current)).id;
+  }
+  return current;
+}
+
 export function moveDeck(library, deckId, folderId) {
   const deck = deckById(library, deckId);
   if (deck) deck.folderId = folderId ?? null;
