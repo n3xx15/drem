@@ -46,7 +46,7 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 
 ## Creating decks with Claude
 
-With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude Desktop, ask Claude directly, e.g. *"Add 20 words about travelling to my deck Russisch – Grundwortschatz."* New decks and cards appear in Recallo automatically with a short notification (*Eingang …*). If Recallo is closed, they are imported at the next start; during a study round, after the round. *Einstellungen → Daten → Eingang öffnen* shows the inbox folder – you can also drop deck files there yourself.
+With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude Desktop, ask Claude directly, e.g. *"Add 20 words about travelling to my deck Russisch – Grundwortschatz."* Claude can also edit cards, change their phase or due date (*"I know these already, put them into phase 5"*), reset or pause them, delete cards and rename or move decks. New decks and changes appear in Recallo automatically with a short notification (*Eingang …*); before changes are applied, Recallo saves a backup that you can restore under *Einstellungen → Daten → Sicherung wiederherstellen*. If Recallo is closed, they are imported at the next start; during a study round, after the round. *Einstellungen → Daten → Eingang öffnen* shows the inbox folder – you can also drop deck files there yourself.
 
 ## Settings
 
