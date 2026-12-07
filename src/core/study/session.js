@@ -3,7 +3,7 @@ import { today as todayIso } from "../dates.js";
 import { activeCards, compatibleDeckIds, deckById, deckLanguages } from "../library.js";
 import { shuffle } from "../random.js";
 import { applyResult, isDue } from "../scheduler.js";
-import { matchesAnswer } from "../text.js";
+import { graphemes, matchesAnswer, withoutMarks } from "../text.js";
 
 /** Cards for a study round, most overdue first, then shuffled. */
 export function dueCards(library, deckId, { practice = false, today = todayIso(), rng = Math.random } = {}) {
@@ -51,4 +51,24 @@ export function checkResponse(exercise, response, settings) {
 export function recordResult(card, correct, exercise, settings, today = todayIso()) {
   card.progress = applyResult(card.progress, correct, settings, today);
   if (exercise.exerciseIndex != null) card.state = { ...card.state, lastExercise: exercise.exerciseIndex };
+}
+
+const SHORT_WORD = 3;
+
+/**
+ * Whether the spelling practice follows a choice answer.
+ * isNew: the card has never been answered before (and this is not a repetition in the round).
+ */
+export function needsSpelling(exercise, { correct, isNew }, settings) {
+  const sp = exercise.spelling;
+  if (!sp) return false;
+  const letters = graphemes(withoutMarks(sp.text, sp.lang)).filter((c) => /\p{L}/u.test(c)).length;
+  if (letters <= SHORT_WORD) return false;
+  switch (settings.spelling.when) {
+    case "always": return true;
+    case "newAndWrong": return isNew || !correct;
+    case "wrong": return !correct;
+    case "new": return isNew;
+    default: return false;
+  }
 }

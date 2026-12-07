@@ -1,5 +1,5 @@
 import { compact, examples, required, str, strList } from "./fields.js";
-import { singleChoice, write } from "./exercises.js";
+import { scaffoldFor, singleChoice, write } from "./exercises.js";
 import { pick } from "../random.js";
 
 const direction = (setting, rng) => (setting === "mixed" ? pick(["toTarget", "toNative"], rng) : setting);
@@ -30,17 +30,18 @@ export default {
     const translationPrompt = { kind: "term", text: c.translation, lang: langs.native };
 
     if (ctx.choicePhase) {
-      const copy = settings.copyInChoicePhases && ctx.isLanguageDeck ? { text: c.term, lang: langs.target } : undefined;
+      const spelling = ctx.isLanguageDeck ? { text: c.term, lang: langs.target } : undefined;
       const dir = direction(settings.choiceDirection, rng);
       const ex = dir === "toTarget"
-        ? singleChoice({ prompt: translationPrompt, correct: c.term, candidates: ctx.pool((o) => o.type === "vocab" && o.content.term), lang: langs.target, rng, copy })
-        : singleChoice({ prompt: termPrompt, correct: c.translation, candidates: ctx.pool((o) => o.type === "vocab" && o.content.translation), lang: langs.native, rng, copy });
+        ? singleChoice({ prompt: translationPrompt, correct: c.term, candidates: ctx.pool((o) => o.type === "vocab" && o.content.term), lang: langs.target, rng, spelling })
+        : singleChoice({ prompt: termPrompt, correct: c.translation, candidates: ctx.pool((o) => o.type === "vocab" && o.content.translation), lang: langs.native, rng, spelling });
       if (ex) return { ...ex, answerLang: dir === "toTarget" ? langs.target : langs.native };
     }
 
     const dir = settings.writeDirection === "mixed" ? direction("mixed", rng) : "toTarget";
     return dir === "toTarget"
-      ? write({ prompt: translationPrompt, answer: c.term, accepted: c.accept, lang: langs.target, keyboard: ctx.isLanguageDeck })
+      ? write({ prompt: translationPrompt, answer: c.term, accepted: c.accept, lang: langs.target, keyboard: ctx.isLanguageDeck,
+        scaffold: ctx.isLanguageDeck ? scaffoldFor(c.term, langs.target, ctx) : undefined })
       : write({ prompt: termPrompt, answer: c.translation, lang: langs.native });
   },
 };

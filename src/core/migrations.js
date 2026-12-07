@@ -81,9 +81,20 @@ function fromV2(raw, today = todayIso()) {
   return lib;
 }
 
+/** Schema 4: the copy exercise became a configurable spelling practice. */
+function fromV3(data) {
+  const settings = { ...(data.settings ?? {}) };
+  if ("copyInChoicePhases" in settings) {
+    settings.spelling = { ...(settings.spelling ?? {}), when: settings.copyInChoicePhases ? "newAndWrong" : "never" };
+    delete settings.copyInChoicePhases;
+  }
+  return { ...data, settings, schemaVersion: 4 };
+}
+
 // Each step turns version N into N+1. Unknown fields are carried along untouched.
 const STEPS = {
   2: (raw) => fromV2(raw),
+  3: (data) => fromV3(data),
 };
 
 /**

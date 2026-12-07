@@ -1,6 +1,6 @@
 import { compact, required, str, strList } from "./fields.js";
 import { cardError } from "../errors.js";
-import { singleChoice, write } from "./exercises.js";
+import { scaffoldFor, singleChoice, write } from "./exercises.js";
 import { containsScriptOf } from "../languages/index.js";
 
 const GAP = /\{\{([^{}]+)\}\}/g;
@@ -25,17 +25,18 @@ export const filled = (text) => text.replace(GAP, (_, g) => g);
 
 /** Exercise for a gap text; used by cloze cards and concept exercises. */
 export function clozeExercise(c, ctx, candidates) {
-  const { rng, langs, settings } = ctx;
+  const { rng, langs } = ctx;
   const answer = gapAnswer(c.text);
   const lang = ctx.isLanguageDeck && containsScriptOf(langs.target, answer) ? langs.target : langs.content;
   const prompt = { kind: "cloze", text: withBlank(c.text), hint: c.hint, translation: c.translation };
 
   if (ctx.choicePhase) {
-    const copy = settings.copyInChoicePhases && lang === langs.target && ctx.isLanguageDeck ? { text: answer, lang } : undefined;
-    const ex = singleChoice({ prompt, correct: answer, candidates: c.options?.length ? c.options : candidates, lang, rng, copy });
+    const spelling = lang === langs.target && ctx.isLanguageDeck ? { text: answer, lang } : undefined;
+    const ex = singleChoice({ prompt, correct: answer, candidates: c.options?.length ? c.options : candidates, lang, rng, spelling });
     if (ex) return ex;
   }
-  return write({ prompt, answer, accepted: c.accept, lang, keyboard: lang === langs.target && ctx.isLanguageDeck });
+  const inTarget = lang === langs.target && ctx.isLanguageDeck;
+  return write({ prompt, answer, accepted: c.accept, lang, keyboard: inTarget, scaffold: inTarget ? scaffoldFor(answer, lang, ctx) : undefined });
 }
 
 export default {

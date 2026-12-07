@@ -41,11 +41,25 @@ export function matchesAnswer(given, answer, langCode, matching, accepted = []) 
   return answerVariants(answer, accepted).some((v) => normalize(v, langCode, matching) === g);
 }
 
+/** Splits text into user-perceived characters; combining marks stay with their base letter. */
+export function graphemes(text) {
+  return [...String(text ?? "").normalize("NFD")].reduce((acc, c) => {
+    if (/\p{M}/u.test(c) && acc.length) acc[acc.length - 1] += c; else acc.push(c);
+    return acc;
+  }, []).map((g) => g.normalize("NFC"));
+}
+
+/** Removes the language's ignorable marks (e.g. Russian stress) from text. */
+export function withoutMarks(text, langCode) {
+  const lang = getLanguage(langCode);
+  return lang ? stripMarks(String(text ?? ""), lang.marks) : String(text ?? "");
+}
+
 /** First alternative of an answer, used as the visible option text. */
 export const primaryAnswer = (answer) => String(answer ?? "").split(";")[0].trim();
 
 /**
- * Character-by-character comparison for the copy exercise.
+ * Character-by-character comparison for the spelling exercise.
  * Returns the target as display characters plus per-position status.
  */
 export function compareCopy(typed, target, langCode, matching) {
@@ -55,13 +69,8 @@ export function compareCopy(typed, target, langCode, matching) {
     let c = matching.ignoreMarks && lang ? fold(ch, lang.foldings) : ch;
     return matching.ignoreCase ? c.toLocaleLowerCase() : c;
   };
-  // Group base characters with their combining marks so "а́" counts as one position.
-  const graphemes = (s) => [...s.normalize("NFD")].reduce((acc, c) => {
-    if (/\p{M}/u.test(c) && acc.length) acc[acc.length - 1] += c; else acc.push(c);
-    return acc;
-  }, []);
-  const tgt = graphemes(target);
-  const typ = graphemes(typed);
+  const tgt = graphemes(target).map((g) => g.normalize("NFD"));
+  const typ = graphemes(typed).map((g) => g.normalize("NFD"));
   const base = (g) => [...g].filter((c) => !marks.includes(c)).join("").normalize("NFC");
   const status = typ.map((g, i) => (i < tgt.length && comparable(base(g)) === comparable(base(tgt[i])) ? "ok" : "wrong"));
   const firstError = status.indexOf("wrong");

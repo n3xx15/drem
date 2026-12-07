@@ -8,7 +8,7 @@ import { charToCode, codeToChar, identifyHostLayout } from "../src/core/language
 import { resolveLanguage } from "../src/core/languages/index.js";
 import { emptyLibrary, createDeck } from "../src/core/library.js";
 import { exportDeck, importCards, parseDeckFile, resolveImportDeck } from "../src/core/io/deckFile.js";
-import { buildExercise, checkResponse } from "../src/core/study/session.js";
+import { buildExercise, checkResponse, needsSpelling } from "../src/core/study/session.js";
 import { migrate } from "../src/core/migrations.js";
 import { decodeText } from "../src/core/io/encoding.js";
 
@@ -117,7 +117,7 @@ test("export and import round-trip", () => {
   assert.equal(csv.cards.length, out.csvCount);
 });
 
-test("vocabulary uses choice plus copy early and writing later; distractors share the language pair", () => {
+test("vocabulary uses choice with spelling early and writing later; distractors share the language pair", () => {
   const { lib } = libraryWith("russian-basics.recallo.json");
   const other = createDeck({ name: "ES", kind: "language", language: { target: "es", native: "de" } });
   lib.decks.push(other);
@@ -127,7 +127,7 @@ test("vocabulary uses choice plus copy early and writing later; distractors shar
   for (let i = 0; i < 30; i++) {
     const ex = buildExercise(lib, card);
     assert.equal(ex.mode, "choice");
-    assert.equal(ex.copy.text, "кот");
+    assert.equal(ex.spelling.text, "кот");
     assert.ok(!ex.options.some((o) => ["gato", "casa", "Katze", "Hausi"].includes(o)));
     assert.ok(checkResponse(ex, ex.correct, settings));
   }
@@ -175,7 +175,7 @@ test("legacy German files and app data migrate", () => {
     rules: [{ id: "r1", deckId: "d1", rid: "R1", titel: "T", regel: "S", uebungen: [], phase: 2, due: "2030-01-01" }],
   });
   assert.equal(from, 2);
-  assert.equal(library.schemaVersion, 3);
+  assert.equal(library.schemaVersion, 4);
   assert.equal(library.settings.choiceUntilPhase, 3);
   assert.equal(library.settings.wrongAnswer, "stepBack");
   assert.deepEqual(library.decks[0].language, { target: "ru", native: "de" });
@@ -207,4 +207,51 @@ test("folders nest, move without cycles, and bundles round-trip", async () => {
   assert.equal(parsed.decks[0].cards[0].progress, undefined);
   removeFolder(lib, b.id);
   assert.equal(lib.decks[0].folderId, a.id);
+});
+
+test("spelling practice follows the configured rule and skips short words", () => {
+  const ex = { spelling: { text: "соба́ка", lang: "ru" } };
+  const cases = { always: [true, true, true], newAndWrong: [true, true, false], wrong: [false, true, false], new: [true, false, false], never: [false, false, false] };
+  for (const [when, [newCorrect, oldWrong, oldCorrect]] of Object.entries(cases)) {
+    const s = withDefaults({ spelling: { when } });
+    assert.equal(needsSpelling(ex, { correct: true, isNew: true }, s), newCorrect, `${when}: new + correct`);
+    assert.equal(needsSpelling(ex, { correct: false, isNew: false }, s), oldWrong, `${when}: known + wrong`);
+    assert.equal(needsSpelling(ex, { correct: true, isNew: false }, s), oldCorrect, `${when}: known + correct`);
+  }
+  assert.equal(needsSpelling({ spelling: { text: "кот", lang: "ru" } }, { correct: false, isNew: true }, settings), false, "3 letters are skipped");
+  assert.equal(needsSpelling({}, { correct: false, isNew: true }, settings), false);
+});
+
+test("the first writing phase offers letters or a hint, later phases do not", () => {
+  const { lib } = libraryWith("russian-basics.recallo.json");
+  const card = lib.cards.find((c) => c.content.term === "соба́ка");
+  card.progress.phase = 3;
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const ex = buildExercise(lib, card);
+    assert.equal(ex.mode, "write");
+    seen.add(ex.scaffold.kind);
+    if (ex.scaffold.kind === "letters") assert.deepEqual([...ex.scaffold.tiles].sort(), [..."собака"].sort(), "tiles without stress marks");
+    else assert.equal(ex.scaffold.pattern.join(""), "с_____");
+  }
+  assert.deepEqual([...seen].sort(), ["hint", "letters"]);
+  lib.settings.scaffold = "letters";
+  assert.equal(buildExercise(lib, card).scaffold.kind, "letters");
+  card.progress.phase = 4;
+  assert.equal(buildExercise(lib, card).scaffold, undefined);
+  card.progress.phase = 3;
+  lib.settings.scaffold = "off";
+  assert.equal(buildExercise(lib, card).scaffold, undefined);
+});
+
+test("schema 3 settings migrate to the spelling practice", () => {
+  const base = { schemaVersion: 3, folders: [], decks: [], cards: [], futureField: 1 };
+  const on = migrate({ ...base, settings: { copyInChoicePhases: true } }).library;
+  const off = migrate({ ...base, settings: { copyInChoicePhases: false, theme: "dark" } }).library;
+  assert.equal(on.schemaVersion, 4);
+  assert.equal(on.settings.spelling.when, "newAndWrong");
+  assert.equal(off.settings.spelling.when, "never");
+  assert.equal(off.settings.theme, "dark");
+  assert.equal("copyInChoicePhases" in off.settings, false);
+  assert.equal(on.futureField, 1, "unknown fields survive");
 });

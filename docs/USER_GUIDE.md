@@ -22,7 +22,9 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 - **Lernen** studies due cards of the current deck, folder or – on the overview – everything.
 - **Frei üben** asks cards without changing their phases.
 - **Multiple choice:** click or press `1`–`4`. With several correct answers, select all and press *Prüfen*.
-- **Copy exercise** (phases 1–2): after answering, type the shown word. Correct characters turn green, a wrong character turns red and a message tells you what was expected. The highlighted key on the on-screen keyboard is the next one to press (or ⌫ after a mistake). *Weiter* becomes available once the word is complete. This never changes the card's phase.
+- **Spelling practice** (phases 1–2, for new words and after mistakes by default): the word is shown for a few seconds (*Einprägen*), then covered. Write it from memory and press `Enter`; *Nochmal ansehen* shows it again. If it is not right yet, you see it again and retry. Once correct, Recallo continues automatically. In the settings you can choose when it appears (always / new words and mistakes / only mistakes / only new words / never), switch to plain copying with live per-character hints, change the display time or turn off automatic continuing. Words of up to three letters are skipped. This never changes the card's phase.
+- **Writing with help** (phase 3 by default): either the word's letters are shown shuffled – click them in the right order or type – or the first letter and the length are given (м _ _ _ _).
+- **Tip:** your normal keyboard types Cyrillic/Greek directly in answer fields (by key position); the on-screen keyboard mainly shows where the keys are.
 - **Writing** (from phase 3): type the answer, `Enter` checks. *Doch richtig (Tippfehler)* counts a typo as correct; *Weiß ich nicht* reveals the answer.
 - **Concept cards** are shown in full the first time, then one of their exercises is asked.
 - `Esc` ends the round at any time; answers given so far are saved.
@@ -44,7 +46,7 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 
 ## Settings
 
-- **Abfrage:** until which phase multiple choice is used, copy exercise on/off, directions, answer tolerance.
+- **Abfrage:** until which phase multiple choice is used, when and how spelling practice happens, the writing help in phase 3, directions, answer tolerance.
 - **Lernsystem:** intervals per phase, behaviour on wrong answers, repetition within a round, cards per round.
 - **Daten & Datenschutz:** data folder, full backup and restore, version.
 

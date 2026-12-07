@@ -32,8 +32,8 @@
 ## Features
 
 - **Six-phase Leitner system** with configurable intervals (default: immediately, 1, 3, 9, 29 days, then learned). Correct answers move a card up one phase, wrong answers send it back to phase 1 (or one phase back, configurable).
-- **Adaptive exercises:** early phases use multiple choice, later phases require writing the answer yourself.
-- **Copy exercise:** in the multiple-choice phases, the foreign word is shown in plain text and must be typed with the on-screen keyboard. Every wrong character is highlighted immediately with a hint such as „Falsch: ж statt в“. It never affects the phase – it is pure spelling practice.
+- **Adaptive exercises:** multiple choice first, then writing with help (arrange the letters or first letter and length), then free writing.
+- **Spelling practice where it pays off:** after a multiple-choice answer, new words and words you got wrong are practised with *look – cover – write*: the word is shown for a few seconds, covered, and written from memory (with "look again" if needed). Words of up to three letters are skipped, correct practice continues automatically. Plain copying with live per-character hints is available as an alternative. It never affects the phase.
 - **On-screen keyboards** following each country's standard layout (e.g. Russian ЙЦУКЕН per GOST 6431, Ukrainian per DSTU 4336). Each key also shows the matching key of *your* hardware keyboard, detected automatically.
 - **Type the target script on any keyboard:** for Cyrillic and Greek, your normal keyboard types by physical key position – no Windows layout change needed.
 - **General decks** for any subject (e.g. cyber security): single and multiple-choice questions, free-text answers, gap texts and concept cards with exercises.
@@ -72,9 +72,9 @@ A complete walkthrough is in the [user guide](docs/USER_GUIDE.md).
 
 | Phase | Next review after a correct answer | Exercise (default) |
 |---|---|---|
-| 1 | immediately | multiple choice + copy exercise |
-| 2 | 1 day | multiple choice + copy exercise |
-| 3 | 3 days | write the answer |
+| 1 | immediately | multiple choice (+ spelling practice for new words and after mistakes) |
+| 2 | 1 day | multiple choice (+ spelling practice after mistakes) |
+| 3 | 3 days | write with help: arrange letters or first letter + length |
 | 4 | 9 days | write the answer |
 | 5 | 29 days | write the answer |
 | 6 | learned (0 = never again) | – |
@@ -91,10 +91,10 @@ Answer checking ignores pure pronunciation aids where a language uses them (Russ
 
 | Type | Purpose | Exercises by phase |
 |---|---|---|
-| `vocab` | Word with spelling, pronunciation, translation, explanation, examples | choice + copy → write |
+| `vocab` | Word with spelling, pronunciation, translation, explanation, examples | choice (+ spelling practice) → write with help → write |
 | `choice` | Question with options; one or several correct answers | always choice |
 | `text` | Question with a short free-text answer | choice (if enough similar answers exist) → write; self-assessment for long answers |
-| `cloze` | Sentence with one gap: `Я {{рад}} тебя видеть.` | choice + copy → write |
+| `cloze` | Sentence with one gap: `Я {{рад}} тебя видеть.` | choice (+ spelling practice) → write with help → write |
 | `concept` | Rule or key idea with explanation, examples, caveats and its own exercises (e.g. grammar rules) | shown in full the first time, then one exercise per review |
 
 New card types can be added as modules – see [Architecture](docs/ARCHITECTURE.md#card-types).

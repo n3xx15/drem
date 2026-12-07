@@ -3,7 +3,7 @@ import { CardError, cardError } from "../errors.js";
 import { answersOf, parseChoice } from "./choice.js";
 import { parseText, textExercise } from "./text.js";
 import { clozeExercise, parseCloze } from "./cloze.js";
-import { givenChoice, selfCheck, write } from "./exercises.js";
+import { givenChoice, scaffoldFor, selfCheck, write } from "./exercises.js";
 import { containsScriptOf } from "../languages/index.js";
 
 const PARSERS = { choice: parseChoice, text: parseText, cloze: parseCloze };
@@ -26,10 +26,10 @@ function choiceExercise(ex, ctx) {
   const single = answers.length === 1 ? answers[0] : null;
   const inTargetScript = ctx.isLanguageDeck && single && containsScriptOf(ctx.langs.target, single);
   if (!ctx.choicePhase && inTargetScript) {
-    return write({ prompt, answer: single, lang: ctx.langs.target, keyboard: true });
+    return write({ prompt, answer: single, lang: ctx.langs.target, keyboard: true, scaffold: scaffoldFor(single, ctx.langs.target, ctx) });
   }
-  const copy = ctx.choicePhase && inTargetScript && ctx.settings.copyInChoicePhases ? { text: single, lang: ctx.langs.target } : undefined;
-  return givenChoice({ prompt, options: ex.options, answers, lang: ctx.langs.content, rng: ctx.rng, keepOrder: ex.keepOrder, copy });
+  const spelling = ctx.choicePhase && inTargetScript ? { text: single, lang: ctx.langs.target } : undefined;
+  return givenChoice({ prompt, options: ex.options, answers, lang: ctx.langs.content, rng: ctx.rng, keepOrder: ex.keepOrder, spelling });
 }
 
 export default {
