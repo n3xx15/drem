@@ -167,7 +167,13 @@ The full format reference is in [docs/DECK_FORMAT.md](docs/DECK_FORMAT.md).
 With the optional connector, Claude Desktop works with your library directly instead of copy & paste: it lists your folders and decks, creates new decks, adds cards without duplicates, looks at the cards you get wrong most often, edits cards, changes learning progress (phase, due date, reset, pause), deletes cards and renames or moves decks.
 
 1. Download `Recallo-Claude-Connector-<version>.mcpb` from the [latest release](https://github.com/n3xx15/recallo/releases/latest).
-2. Double-click it (or drag it into Claude Desktop, or *Settings → Extensions → Advanced settings → Install Extension…*).
+2. Install it in Claude Desktop:
+   1. Open **Settings** in Claude Desktop.
+   2. Open the extensions page: **Settings → Desktop app → Manage** (next to *Extensions*); in the older settings layout **Settings → Extensions**.
+   3. Click **Advanced settings** and, in the *Extension Developer* section, **Install Extension…**.
+   4. Select the `.mcpb` file and confirm with **Install**. Restart Claude Desktop if the tools do not show up.
+
+   Dragging the file into a **chat** only attaches it to the message; drop it onto the extensions page instead. Double-clicking the file works only if Windows associates `.mcpb` with Claude Desktop. On Team/Enterprise plans an owner may have to allow custom extensions.
 3. Ask Claude: *"Create a Recallo deck with 25 Russian A1 words about food in my folder Russisch."*
 
 The connector runs locally over stdio, has no network access and **never writes your library**: it validates new content with the app's import rules and drops it into `%APPDATA%\Lernsystem\inbox`, which Recallo applies automatically – new cards keep existing progress, changes apply all-or-nothing after an automatic backup. Note that content the tools return – deck names, cards, learning statistics – becomes part of your Claude conversation. Details: [docs/CLAUDE_CONNECTOR.md](docs/CLAUDE_CONNECTOR.md).

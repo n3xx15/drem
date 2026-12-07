@@ -8,10 +8,16 @@ It is a small local [MCP](https://modelcontextprotocol.io/) server, packaged as 
 
 1. Install Recallo 1.4 or newer and start it once (1.3 imports new decks, but not changes to existing cards).
 2. Download `Recallo-Claude-Connector-<version>.mcpb` from the [latest release](https://github.com/n3xx15/recallo/releases/latest) and check it against `SHA256SUMS.txt`, just like the installer.
-3. Install it in Claude Desktop: double-click the file, drag it into the Claude window, or use **Settings → Extensions → Advanced settings → Install Extension…**. Claude Desktop includes the Node.js runtime the connector needs.
+3. Install it in Claude Desktop (it includes the Node.js runtime the connector needs):
+   1. Open **Settings** in Claude Desktop.
+   2. Open the extensions page: **Settings → Desktop app → Manage** (next to *Extensions*); in the older settings layout **Settings → Extensions**.
+   3. Click **Advanced settings** and, in the *Extension Developer* section, **Install Extension…**.
+   4. Select the `.mcpb` file and confirm with **Install**. Restart Claude Desktop if the tools do not show up.
+
+   Dragging the file into a **chat** only attaches it to the message; drop it onto the extensions page instead. Double-clicking the file works only if Windows associates `.mcpb` with Claude Desktop. On Team/Enterprise plans an owner may have to allow custom extensions.
 4. Ask Claude something like *"Show my Recallo decks"*. Claude Desktop asks you to allow each tool the first time.
 
-Update by installing the newer `.mcpb` the same way. The connector version matches the Recallo release it came with; older connectors keep working with newer apps because they only write standard deck files.
+Update by installing the newer `.mcpb` the same way. The connector version matches the Recallo release it came with; older connectors keep working with newer apps; for editing existing cards both need to be 1.4 or newer.
 
 ## How it works
 
@@ -71,6 +77,7 @@ The connector itself works **offline**: it opens no network port and makes no ne
 |---|---|
 | Claude says no library was found | Start Recallo once. The connector looks in `%APPDATA%\Lernsystem`. |
 | Claude reports success but nothing appears | Is Recallo running and not in a study round? Look into `%APPDATA%\Lernsystem\inbox\`: files still there are pending, files in `failed\` could not be imported. If the inbox stays empty although Claude reported a file path, Claude Desktop may be running in a sandboxed (Microsoft Store/MSIX) package that redirects writes to `AppData`; please report this. |
+| Dropping the file only attaches it to the chat / double-click does nothing | Use the extensions page: *Settings → Desktop app → Manage* (or *Settings → Extensions*) → *Advanced settings* → *Install Extension…*. |
 | Tools are missing in Claude | *Settings → Extensions*: is "Recallo" enabled? Restart Claude Desktop after installing. |
 
 ## Development
