@@ -255,3 +255,40 @@ test("schema 3 settings migrate to the spelling practice", () => {
   assert.equal("copyInChoicePhases" in off.settings, false);
   assert.equal(on.futureField, 1, "unknown fields survive");
 });
+
+test("change files apply all operations or none", async () => {
+  const { applyChanges, readChanges } = await import("../src/core/io/changes.js");
+  const { createDeck, createCard, emptyLibrary } = await import("../src/core/library.js");
+  const lib = emptyLibrary();
+  const deck = createDeck({ name: "Ru", kind: "language", language: { target: "ru", native: "de" } });
+  lib.decks.push(deck);
+  const a = createCard(deck.id, "vocab", { term: "вода", translation: "Wasser" }, {}, "2026-12-07");
+  const b = createCard(deck.id, "vocab", { term: "хлеб", translation: "Brot" }, {}, "2026-12-07");
+  lib.cards.push(a, b);
+  b.progress = { ...b.progress, phase: 4, correct: 5, wrong: 2 };
+
+  assert.throws(() => applyChanges(lib, [{ op: "setProgress", card: a.id, phase: 3 }, { op: "deleteCard", card: "missing" }], lib.settings, "2026-12-07"),
+    (e) => e.code === "cardNotFound" && e.params.operation === 1);
+  assert.equal(a.progress.phase, 1);
+
+  const counts = applyChanges(lib, readChanges({ format: "recallo.changes", version: 1, operations: [
+    { op: "setProgress", card: a.id, phase: 3 },
+    { op: "setProgress", card: b.id, reset: true },
+    { op: "updateCard", card: a.id, fields: { explanation: "f." } },
+    { op: "updateDeck", deck: deck.id, name: "Russisch", folder: ["Sprachen", "Russisch"] },
+  ] }), lib.settings, "2026-12-07");
+  assert.deepEqual(counts, { progress: 2, content: 1, deleted: 0, decks: 1 });
+  assert.deepEqual([a.progress.phase, a.progress.due], [3, "2026-12-10"]);
+  assert.equal(a.content.term, "вода");
+  assert.equal(a.content.explanation, "f.");
+  assert.deepEqual([b.progress.phase, b.progress.correct], [1, 0]);
+  assert.equal(lib.folders.length, 2);
+  assert.equal(deck.name, "Russisch");
+
+  applyChanges(lib, [{ op: "setProgress", card: a.id, phase: 6, due: null }, { op: "deleteCard", card: b.id }], lib.settings, "2026-12-07");
+  assert.equal(a.progress.due, null);
+  assert.equal(lib.cards.length, 1);
+  assert.throws(() => applyChanges(lib, [{ op: "setProgress", card: a.id, phase: 2, due: null }]), (e) => e.code === "invalidDue");
+  assert.throws(() => applyChanges(lib, [{ op: "updateCard", card: a.id, fields: { translation: "" } }]), (e) => e.code === "required");
+  assert.throws(() => readChanges({ format: "recallo.changes", version: 1, operations: [] }), (e) => e.code === "noOperations");
+});

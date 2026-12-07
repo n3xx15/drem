@@ -1,12 +1,12 @@
 # Claude connector (MCP)
 
-The Recallo connector lets [Claude Desktop](https://claude.com/download) create and extend your decks directly: *"Make me 30 Russian A1 words about food and put them into my Russisch folder"* or *"Which words do I keep getting wrong? Add cloze cards for them."*
+The Recallo connector lets [Claude Desktop](https://claude.com/download) work with your decks directly: *"Make me 30 Russian A1 words about food and put them into my Russisch folder"*, *"Which words do I keep getting wrong? Add cloze cards for them."* or *"I already know the first 20 words of this deck – move them to phase 4."*
 
 It is a small local [MCP](https://modelcontextprotocol.io/) server, packaged as a Claude Desktop extension (`.mcpb`). It is optional and installed separately from the app.
 
 ## Installation
 
-1. Install Recallo 1.3 or newer and start it once.
+1. Install Recallo 1.4 or newer and start it once (1.3 imports new decks, but not changes to existing cards).
 2. Download `Recallo-Claude-Connector-<version>.mcpb` from the [latest release](https://github.com/n3xx15/recallo/releases/latest) and check it against `SHA256SUMS.txt`, just like the installer.
 3. Install it in Claude Desktop: double-click the file, drag it into the Claude window, or use **Settings → Extensions → Advanced settings → Install Extension…**. Claude Desktop includes the Node.js runtime the connector needs.
 4. Ask Claude something like *"Show my Recallo decks"*. Claude Desktop asks you to allow each tool the first time.
@@ -25,10 +25,11 @@ flowchart LR
 ```
 
 - The connector **reads** `%APPDATA%\Lernsystem\library.json` to see folders, decks, cards and learning statistics.
-- It **never writes** the library. New decks and cards are validated with the app's own import code and written as a deck file into `%APPDATA%\Lernsystem\inbox\`.
+- It **never writes** the library. New decks and cards are validated with the app's own import code and written as a deck file into `%APPDATA%\Lernsystem\inbox\`. Edits, progress changes and deletions are written there as a *change file*.
 - Recallo watches that folder. While it runs, new files are imported within a second; otherwise at the next start. During a study round, imports wait until the round ends.
 - Imported files move to `inbox\imported\` (kept 30 days), unreadable ones to `inbox\failed\`. A notification shows what was added.
 - Cards with an `id` that already exists in the deck update that card **and keep its progress**, exactly like a manual re-import.
+- **Change files apply completely or not at all.** Before applying one, Recallo saves a backup (`backups\library-before-changes-<time>.json`, last 20 kept); restore it with *Einstellungen → Daten → Sicherung wiederherstellen* if something went wrong. If a card was deleted in the meantime, the whole file is rejected and moved to `failed\`.
 
 You can also drop deck files (`*.json`) into the inbox yourself; *Einstellungen → Daten → Eingang öffnen* opens the folder.
 
@@ -43,8 +44,12 @@ You can also drop deck files (`*.json`) into the inbox yourself; *Einstellungen 
 | `recallo_validate_deck` | read | Dry run with the app's import rules |
 | `recallo_create_deck` | inbox | New deck (or merge into the deck with the same id / name and language), optional folder path |
 | `recallo_add_cards` | inbox | Cards for an existing deck |
+| `recallo_update_cards` | inbox (change) | Edit fields of cards (only the given fields change, progress kept) |
+| `recallo_set_progress` | inbox (change) | Set phase 1–6 and/or due date, reset to new, pause/resume |
+| `recallo_delete_cards` | inbox (change) | Delete cards with their progress (marked destructive, backup first) |
+| `recallo_update_deck` | inbox (change) | Rename a deck, change its description, move it into a folder path |
 
-Limits: 1000 cards per call. If cards are invalid, nothing is queued; Claude gets the reasons and can fix them (or explicitly queue only the valid ones).
+Limits: 1000 new cards or 2000 changes per call. Changes are checked against your current library before they are queued, so Claude learns immediately about unknown cards or invalid values. If cards are invalid, nothing is queued; Claude gets the reasons and can fix them (or explicitly queue only the valid ones).
 
 ## Example prompts
 
@@ -52,6 +57,9 @@ Limits: 1000 cards per call. If cards are invalid, nothing is queued; Claude get
 - *"Add 10 more words to my deck Russisch – Grundwortschatz, no duplicates."*
 - *"Look at my weak cards and add a concept card that explains the grammar behind them."*
 - *"Make a general deck about the OSI model with 20 choice and text questions in German."*
+- *"I know all words of lesson 1 already, put them into phase 5."*
+- *"Add an example sentence to every card in Russisch – Verben that has none."*
+- *"Reset all cards I got wrong more than three times and move the deck into Russisch/Wiederholung."*
 
 ## Privacy
 

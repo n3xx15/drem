@@ -154,6 +154,29 @@ Files placed in `%APPDATA%\Lernsystem\inbox\` (by the [Claude connector](CLAUDE_
 
 Without these, a deck with the same `id` or the same name and language is extended, otherwise a new deck is created at the top level.
 
+### Change files
+
+Changes to existing content use their own format. All operations of a file are checked first and then applied together; if one fails, nothing changes. Recallo writes a backup before applying.
+
+```json
+{ "format": "recallo.changes", "version": 1, "operations": [
+  { "op": "setProgress", "card": "<card id>", "phase": 4 },
+  { "op": "setProgress", "card": "<card id>", "reset": true },
+  { "op": "updateCard", "card": "<card id>", "fields": { "explanation": "f., Plural: во́ды" } },
+  { "op": "deleteCard", "card": "<card id>" },
+  { "op": "updateDeck", "deck": "<deck id>", "name": "Russisch – Essen", "folder": ["Russisch"] }
+] }
+```
+
+| Operation | Fields |
+|---|---|
+| `setProgress` | `phase` 1–6 (due date as if just reached), `due` (`YYYY-MM-DD`, `"today"`, or `null` = never in phase 6), `reset: true` (new card, counters cleared), `suspended` |
+| `updateCard` | `fields`: card fields as in the deck format; only the given ones change, `type` may change |
+| `deleteCard` | – |
+| `updateDeck` | `name`, `description`, `folder` (path of names, `[]` = top level) |
+
+`card` and `deck` are internal ids from the library (the Claude connector resolves them).
+
 ## Versioning policy
 
 - New optional fields can be added without changing `version`. Older app versions ignore them but keep them on re-export.

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const KEEP_DAILY_BACKUPS = 14;
+const KEEP_CHANGE_BACKUPS = 20;
 
 export function createStorage({ dataDir, legacyFile }) {
   const file = path.join(dataDir, "library.json");
@@ -63,6 +64,14 @@ export function createStorage({ dataDir, legacyFile }) {
       ensureDirs();
       backup(stamp());
       pruneDailyBackups();
+    },
+
+    /** Before external changes (Claude connector) are applied; the last 20 are kept. */
+    backupBeforeChanges() {
+      const target = backup(`before-changes-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+      const old = fs.readdirSync(backupDir).filter((f) => f.startsWith("library-before-changes-")).sort();
+      while (old.length > KEEP_CHANGE_BACKUPS) fs.unlinkSync(path.join(backupDir, old.shift()));
+      return target;
     },
 
     backupBeforeMigration(fromVersion) {

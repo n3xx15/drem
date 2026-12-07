@@ -1,4 +1,5 @@
 import { describeError } from "../core/errors.js";
+import { applyChanges, CHANGES_FORMAT, readChanges } from "../core/io/changes.js";
 import { parseImportFile } from "../core/io/deckFile.js";
 import { deckById } from "../core/library.js";
 import { toast } from "./components/overlay.js";
@@ -12,9 +13,19 @@ let deferred = false;
 
 const canImport = () => store.library && !store.readOnly && store.view.name !== "study";
 
+const changesSummary = (counts) => Object.entries(counts).filter(([, n]) => n).map(([k, n]) => t(`inbox.${k}`, { count: n })).join(" · ");
+
+/** Change files edit existing cards and decks; all operations apply or none. */
+function applyOne(data) {
+  const counts = applyChanges(store.library, readChanges(data));
+  return t("inbox.changed", { summary: changesSummary(counts) });
+}
+
 function importOne({ name, text }) {
+  const data = JSON.parse(text);
+  if (data?.format === CHANGES_FORMAT) return applyOne(data);
   const parsed = parseImportFile(text, name);
-  const hints = JSON.parse(text)?.inbox ?? {};
+  const hints = data?.inbox ?? {};
   const fallbackName = name.replace(/^\d{8}-\d{6}-/, "").replace(/(-[0-9a-f]{6})?\.json$/i, "");
   const target = typeof hints.deckId === "string" && deckById(store.library, hints.deckId) ? hints.deckId : undefined;
   const folder = Array.isArray(hints.folder) ? hints.folder.map(String).map((s) => s.trim()).filter(Boolean).slice(0, 8) : [];
@@ -22,7 +33,8 @@ function importOne({ name, text }) {
   const { totals, lastDeck } = applyImport(parsed, { fallbackName, target, folderId, bundleFolder: parsed.bundle });
   if (folderId) store.expanded.add(folderId);
   const errors = parsed.decks.reduce((n, d) => n + d.errors.length, 0);
-  return { totals, deckName: lastDeck?.name ?? fallbackName, errors };
+  return t("inbox.imported", { name: lastDeck?.name ?? fallbackName, summary: importSummary(totals) })
+    + (errors ? ` · ${t("import.errorCount", { count: errors })}` : "");
 }
 
 /** Imports everything waiting in the inbox. Deferred while studying so a running session stays untouched. */
@@ -39,10 +51,8 @@ export async function processInbox() {
     const messages = [];
     for (const file of files) {
       try {
-        const r = importOne(file);
+        messages.push(importOne(file));
         results.push({ name: file.name, ok: true });
-        messages.push(t("inbox.imported", { name: r.deckName, summary: importSummary(r.totals) })
-          + (r.errors ? ` · ${t("import.errorCount", { count: r.errors })}` : ""));
       } catch (e) {
         results.push({ name: file.name, ok: false });
         messages.push(t("inbox.failed", { file: file.name, message: errorText(e instanceof SyntaxError ? e : describeError(e)) }));

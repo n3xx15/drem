@@ -138,7 +138,11 @@ handle("app:info", () => ({
 handle("app:openDataDir", () => shell.openPath(DATA_DIR));
 handle("app:openInbox", () => shell.openPath(inbox.dir));
 
-handle("inbox:list", () => inbox.list());
+handle("inbox:list", () => {
+  const files = inbox.list();
+  if (files.some((f) => /"format"\s*:\s*"recallo\.changes"/.test(f.text))) storage.backupBeforeChanges();
+  return files;
+});
 handle("inbox:finish", (results) => inbox.finish(results));
 
 function notifyInbox() {
