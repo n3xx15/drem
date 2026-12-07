@@ -15,7 +15,7 @@ Recallo is a single-user desktop application for Windows. It learns, stores and 
 | **Defence in depth** | Content-Security-Policy, network blocking, IPC sender checks, strict escaping and input validation each work independently. |
 | **Secure by default** | All hardening is active in every build; there are no switches to weaken it. |
 
-Explicitly **out of scope** by design: online administration, user management, remote content, plug-ins loaded at runtime.
+Explicitly **out of scope** by design: online administration, user management, remote content, plug-ins loaded at runtime. The optional Claude connector (section 3.6) is a separate program started by Claude Desktop, not a plug-in of the app.
 
 ## 2. Assets and threat model
 
@@ -31,6 +31,8 @@ Explicitly **out of scope** by design: online administration, user management, r
 | T6 | Compromised dependency or build pipeline | Supply chain | Zero runtime dependencies, lockfile + `npm ci`, `npm audit` in CI, Dependabot, SBOM, least-privilege workflows |
 | T7 | Tampered installer | Download from elsewhere | Releases only from this repository, SHA-256 checksums, SBOM |
 | T8 | Local attacker with the user's rights | — | Out of scope (an attacker with user rights can read any user file). Data is not encrypted at rest; use Windows account protection / BitLocker. |
+| T9 | Connector misused to change or destroy data (e.g. prompt injection through deck content Claude reads) | Instructions hidden in shared decks, model errors | Connector cannot write the library: it only adds files to the inbox, the app imports them with the normal rules (no deletion, progress kept), invalid content rejected, size and count limits |
+| T10 | Unintended disclosure of learning content to an AI service | Connector use | Connector is optional and separately installed, each tool needs approval in Claude Desktop, documented data flow (3.6) |
 
 ## 3. Technical controls
 
@@ -52,7 +54,7 @@ The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `
 
 ### 3.3 IPC boundary
 
-The preload script exposes six functions (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`). Every IPC handler verifies that the sender frame belongs to `app://recallo/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
+The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`, `openInbox` and `inbox.list/finish/onChanged`). Every IPC handler verifies that the sender frame belongs to `app://recallo/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
 
 ### 3.4 Input handling
 
@@ -69,14 +71,23 @@ The preload script exposes six functions (`loadLibrary`, `saveLibrary`, `openFil
 - Migrations run step by step from the stored `schemaVersion`. Data written by a newer version is not loaded and never overwritten; the user is asked to update the app.
 - Uninstalling keeps user data unless the user explicitly confirms deletion.
 
+### 3.6 Claude connector
+
+- **Separate and optional:** distributed as its own `.mcpb` file, installed by the user in Claude Desktop, which starts it as a child process and talks to it over stdio. It opens no port and makes no network requests.
+- **Read-only library access:** `library.json` is parsed (and migrated in memory) but never written. The app remains the only writer, so atomic saves, backups and the single-instance lock stay effective.
+- **Write path = inbox only:** new content is validated with the app's import code (`src/core/io/deckFile.js`), limited to 1000 cards per call, and written atomically (dot-prefixed temp file, then rename) as a standard deck file to `%APPDATA%\Lernsystem\inbox`.
+- **Import in the app:** the main process lists only `*.json` files directly in the inbox, enforces the 20 MB import limit, and moves files only to `imported/` or `failed/` after re-checking the file name sent by the renderer. The renderer imports through the same code as *Importieren*: cards are added or updated, never deleted; progress is kept; imports wait while a study round is active.
+- **Data flow to Anthropic:** tool results (deck names, cards, learning statistics) become part of the Claude conversation and are processed by Anthropic under its terms. This is documented for users (README, docs/CLAUDE_CONNECTOR.md); the app itself remains offline.
+- **Supply chain:** the connector bundles the MCP TypeScript SDK and its validation libraries into one file with esbuild; their licenses are shipped in `THIRD_PARTY_LICENSES.txt`. The build starts the bundle and checks its tool list before packaging; a stdio round trip runs in the unit tests.
+
 ## 4. Secure development and supply chain
 
 | Control | Implementation |
 |---|---|
-| Dependencies | No runtime dependencies. Build tools only: Electron, electron-builder. Vulnerable transitive packages are pinned via `overrides`. |
+| Dependencies | No runtime dependencies in the app. Build tools only: Electron, electron-builder, esbuild. The Claude connector bundles `@modelcontextprotocol/sdk` and `zod` (pinned versions). Vulnerable transitive packages are pinned via `overrides`. |
 | Reproducible installs | `package-lock.json`, `npm ci` in CI. |
 | Vulnerability scanning | `npm audit --audit-level=high` blocks CI; Dependabot updates npm packages and GitHub Actions weekly. |
-| SBOM | CycloneDX SBOM (`sbom.cdx.json`) attached to every release. |
+| SBOM | CycloneDX SBOM (`sbom.cdx.json`) of the app attached to every release; the connector lists its bundled packages and licenses in `THIRD_PARTY_LICENSES.txt` inside the `.mcpb`. |
 | Integrity of releases | `SHA256SUMS.txt` attached to every release. |
 | CI permissions | Workflows default to `contents: read`; only the publishing jobs get `contents: write`. Checkout does not persist credentials. |
 | Review | Changes reach `main` via pull request with passing checks. Recommended repository settings: protect `main`, require status checks, require pull requests. |

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { APP_NAME, SCHEMA_VERSION } from "../src/core/app.js";
+import { createInbox } from "./inbox.js";
 import { createStorage } from "./storage.js";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -18,6 +19,7 @@ app.setName(APP_NAME);
 app.setPath("userData", DATA_DIR);
 
 const storage = createStorage({ dataDir: DATA_DIR, legacyFile: LEGACY_FILE });
+const inbox = createInbox({ dataDir: DATA_DIR, maxBytes: MAX_IMPORT_BYTES });
 
 const CSP = [
   "default-src 'none'",
@@ -77,6 +79,7 @@ function createWindow() {
     },
   });
   win.once("ready-to-show", () => win.show());
+  win.on("focus", notifyInbox);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(ORIGIN)) e.preventDefault(); });
   win.webContents.on("will-attach-webview", (e) => e.preventDefault());
@@ -129,10 +132,18 @@ handle("file:save", async ({ title, defaultName, variants }) => {
 });
 
 handle("app:info", () => ({
-  name: APP_NAME, version: app.getVersion(), dataFile: storage.file, platform: process.platform,
+  name: APP_NAME, version: app.getVersion(), dataFile: storage.file, inboxDir: inbox.dir, platform: process.platform,
   systemLanguages: app.getPreferredSystemLanguages(),
 }));
 handle("app:openDataDir", () => shell.openPath(DATA_DIR));
+handle("app:openInbox", () => shell.openPath(inbox.dir));
+
+handle("inbox:list", () => inbox.list());
+handle("inbox:finish", (results) => inbox.finish(results));
+
+function notifyInbox() {
+  if (win && !win.isDestroyed()) win.webContents.send("inbox:changed");
+}
 
 // ---------------------------------------------------------------- lifecycle
 
@@ -150,6 +161,7 @@ if (!app.requestSingleInstanceLock()) {
     protocol.handle(SCHEME, serveApp);
     storage.dailyBackup();
     createWindow();
+    inbox.start(notifyInbox);
   });
   app.on("web-contents-created", (_e, contents) => {
     contents.on("will-attach-webview", (e) => e.preventDefault());

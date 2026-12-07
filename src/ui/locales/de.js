@@ -187,6 +187,7 @@ export default {
     data: "Daten & Datenschutz", offline: "Vollständig offline",
     offlineHint: "Recallo baut keine Verbindungen ins Internet auf, sendet keine Telemetrie und hat kein Benutzerkonto. Alle Daten bleiben auf diesem Computer.",
     location: "Speicherort", locationHint: "Tägliche automatische Sicherung der letzten 14 Tage im Unterordner „backups“.", openFolder: "Ordner öffnen",
+    connector: "Eingang für Claude", connectorHint: "Karteien, die Claude über den Recallo-Connector erstellt, oder JSON-Dateien, die du hier ablegst, werden automatisch übernommen.", openInbox: "Eingang öffnen",
     backup: "Komplettsicherung", backupHint: "Alle Ordner, Karteien, Lernstände und Einstellungen in einer Datei.",
     backupExport: "Sicherung exportieren", backupFormat: "Recallo-Sicherung (JSON)", backupDone: "Sicherung gespeichert: {path}",
     restore: "Sicherung wiederherstellen", restoreHint: "Ersetzt alle aktuellen Daten.", restoreButton: "Wiederherstellen …",
@@ -194,6 +195,10 @@ export default {
     restoreNotBackup: "Das ist keine Komplettsicherung. Für Karteien bitte „Importieren“ nutzen.",
     restoreTitle: "Sicherung wiederherstellen?", restoreText: "Alle aktuellen Daten werden durch die Sicherung ersetzt.",
     restoreConfirm: "Wiederherstellen", restoreDone: "Sicherung wiederhergestellt.", version: "Version",
+  },
+  inbox: {
+    imported: "Eingang: „{name}“ – {summary}",
+    failed: "Eingang: {file} konnte nicht übernommen werden ({message}). Die Datei liegt im Unterordner „failed“.",
   },
   notice: {
     legacyImported: "Deine Daten aus dem Vokabeltrainer wurden übernommen.",

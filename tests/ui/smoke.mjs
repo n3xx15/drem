@@ -1,7 +1,7 @@
 // UI smoke test: starts the real Electron app, clicks through every menu, dialog and a study round,
 // and fails on any uncaught exception or console error. Run with: xvfb-run -a npm run test:ui
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -131,6 +131,33 @@ await step("practice round (copy)", `document.querySelector('[data-nav="home"]')
 for (let i = 0; i < 8; i++) await step(`practice (copy): card ${i + 1}`, answerCard);
 await step("study: quit", `document.querySelector('[data-act="quit"]').click()`);
 await escape();
+
+// Inbox: files written by the Claude connector are imported automatically, but never during a study round.
+const inboxDir = join(dataDir, "inbox");
+const libraryDecks = () => JSON.parse(readFileSync(join(dataDir, "library.json"), "utf8")).decks;
+const libraryCards = (deckId) => JSON.parse(readFileSync(join(dataDir, "library.json"), "utf8")).cards.filter((c) => c.deckId === deckId);
+async function waitFor(name, fn) {
+  for (let i = 0; i < 40; i++) { try { if (fn()) { console.log(`✓ ${name}`); return; } } catch { /* file being replaced */ } await sleep(250); }
+  problems.push(`${name}: timed out`);
+  console.log(`✗ ${name}`);
+}
+const inboxDeck = (cards, extra = {}) => JSON.stringify({ format: "recallo.deck", version: 1,
+  deck: { name: "Inbox Smoke", kind: "general", contentLanguage: "en" }, cards, ...extra });
+mkdirSync(inboxDir, { recursive: true });
+await step("inbox: start a study round", `document.querySelector('[data-nav="home"]').click(); document.querySelector('[data-act="practice"]').click()`);
+writeFileSync(join(inboxDir, "20261207-120000-smoke-aaaaaa.json"), inboxDeck([{ id: "i1", type: "text", question: "One?", answer: "1" }], { inbox: { folder: ["Claude"] } }));
+await sleep(1500);
+if (libraryDecks().some((d) => d.name === "Inbox Smoke")) problems.push("inbox: imported during a study round");
+await step("inbox: quit the round", `document.querySelector('[data-act="quit"]').click()`);
+await waitFor("inbox: deck imported after the round", () => libraryDecks().some((d) => d.name === "Inbox Smoke"));
+await waitFor("inbox: file moved to imported/", () => readdirSync(join(inboxDir, "imported")).length === 1 && !existsSync(join(inboxDir, "20261207-120000-smoke-aaaaaa.json")));
+const smokeDeck = libraryDecks().find((d) => d.name === "Inbox Smoke");
+writeFileSync(join(inboxDir, "20261207-120001-add-bbbbbb.json"), inboxDeck([{ id: "i2", type: "text", question: "Two?", answer: "2" }], { inbox: { deckId: smokeDeck?.id } }));
+await waitFor("inbox: cards added to the existing deck", () => libraryCards(smokeDeck.id).length === 2 && libraryDecks().filter((d) => d.name === "Inbox Smoke").length === 1);
+writeFileSync(join(inboxDir, "20261207-120002-broken-cccccc.json"), "{ not json");
+await waitFor("inbox: broken file moved to failed/", () => readdirSync(join(inboxDir, "failed")).length === 1);
+await step("inbox: deck visible in the sidebar", `if (![...document.querySelectorAll('#sidebar [data-deck]')].some((b) => b.textContent.includes('Inbox Smoke'))) throw new Error('missing');`);
+await step("settings: open inbox row", `document.querySelector('[data-nav="settings"]').click(); if (!document.querySelector('[data-act="inbox"]')) throw new Error('missing');`);
 
 ws.close();
 const exited = new Promise((r) => app.once("exit", r));

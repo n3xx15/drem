@@ -187,6 +187,7 @@ export default {
     data: "Data & privacy", offline: "Fully offline",
     offlineHint: "Recallo never connects to the internet, sends no telemetry and has no user account. All data stays on this computer.",
     location: "Location", locationHint: "Automatic daily backup of the last 14 days in the “backups” subfolder.", openFolder: "Open folder",
+    connector: "Inbox for Claude", connectorHint: "Decks created by Claude through the Recallo connector, or JSON files you drop here, are imported automatically.", openInbox: "Open inbox",
     backup: "Full backup", backupHint: "All folders, decks, progress and settings in one file.",
     backupExport: "Export backup", backupFormat: "Recallo backup (JSON)", backupDone: "Backup saved: {path}",
     restore: "Restore backup", restoreHint: "Replaces all current data.", restoreButton: "Restore …",
@@ -194,6 +195,10 @@ export default {
     restoreNotBackup: "This is not a full backup. Please use “Import” for decks.",
     restoreTitle: "Restore backup?", restoreText: "All current data will be replaced by the backup.",
     restoreConfirm: "Restore", restoreDone: "Backup restored.", version: "Version",
+  },
+  inbox: {
+    imported: "Inbox: “{name}” – {summary}",
+    failed: "Inbox: {file} could not be imported ({message}). The file was moved to the “failed” subfolder.",
   },
   notice: {
     legacyImported: "Your data from Vokabeltrainer has been taken over.",

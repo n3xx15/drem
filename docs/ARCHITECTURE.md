@@ -12,12 +12,15 @@ flowchart LR
     UI[ui/<br/>views, dialogs, components]
     C[core/<br/>scheduler, card types,<br/>languages, io, migrations]
   end
-  P[preload.cjs<br/>6 functions]
+  P[preload.cjs<br/>narrow API]
   UI --> C
   UI <-->|window.recallo| P
   P <-->|IPC, sender checked| M
   M --> S
   S --> F[(%APPDATA%\Lernsystem\library.json)]
+  X[mcp/ connector<br/>started by Claude Desktop] -.->|read| F
+  X -->|deck files| IN[(inbox/)]
+  IN -->|electron/inbox.js| M
 ```
 
 Three layers with one-way dependencies:
@@ -109,6 +112,13 @@ Keyboard layouts (`languages/keyboards.js`) map physical key positions (`Keyboar
 dueCards ─▶ buildExercise ─▶ [intro] ─▶ ask ─▶ answered ─▶ [spelling: look ─▶ write ─▶ (look again)… until correct] ─▶ recordResult ─▶ next
                                                      └─ wrong & repeatWrongInSession ─▶ re-queued (no phase change)
 ```
+
+## Inbox and Claude connector
+
+- `mcp/` is a separate Node.js program (bundled into a `.mcpb` by `scripts/mcpb.mjs`). It imports `src/core` for parsing, validation and statistics, reads `library.json` and writes deck files into `inbox/`. It never writes the library.
+- Inbox files are standard `recallo.deck` files with an optional top-level `inbox` object: `{ "deckId": "<library deck id>" }` targets an existing deck, `{ "folder": ["A", "B"] }` places a new deck into that folder path.
+- `electron/inbox.js` watches the folder (plus a check on window focus), lists pending files and moves processed files to `imported/` or `failed/`.
+- `src/ui/inbox.js` imports them through `src/ui/importer.js`, the same code the import dialog uses, and defers while a study session is active.
 
 ## Persistence and migrations
 

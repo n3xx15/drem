@@ -138,6 +138,22 @@ Fields containing the separator must be quoted. Without a header: 2 columns = `t
 
 Files of the predecessor "Vokabeltrainer" (`kartei`, `sprache`, `uebersetzungssprache`, `vokabeln`, `regeln`) are converted automatically: vocabulary becomes `vocab`, rules become `concept` cards with `choice` exercises.
 
+## Inbox files
+
+Files placed in `%APPDATA%\Lernsystem\inbox\` (by the [Claude connector](CLAUDE_CONNECTOR.md) or by hand) are imported automatically. They are normal deck or bundle files and may carry an optional `inbox` object:
+
+```json
+{ "format": "recallo.deck", "version": 1, "deck": { … }, "cards": [ … ],
+  "inbox": { "folder": ["Russisch", "Wortschatz"] } }
+```
+
+| Field | Description |
+|---|---|
+| `inbox.deckId` | Internal id of an existing deck the cards go into. |
+| `inbox.folder` | Folder path for a newly created deck (created if missing). |
+
+Without these, a deck with the same `id` or the same name and language is extended, otherwise a new deck is created at the top level.
+
 ## Versioning policy
 
 - New optional fields can be added without changing `version`. Older app versions ignore them but keep them on re-export.

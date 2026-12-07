@@ -92,6 +92,7 @@ export function renderSettings(main) {
       <div class="set-row"><div class="sl">${icon("shield")} ${t("settings.offline")}<div class="d">${t("settings.offlineHint")}</div></div></div>
       ${row(t("settings.location"), t("settings.locationHint"), `<button class="btn" data-act="folder">${icon("folder")}${t("settings.openFolder")}</button>`)}
       <div class="set-row"><div class="small muted path">${esc(store.info.dataFile ?? "")}</div></div>
+      ${store.api.openInbox ? row(t("settings.connector"), t("settings.connectorHint"), `<button class="btn" data-act="inbox">${icon("import")}${t("settings.openInbox")}</button>`) : ""}
       ${row(t("settings.backup"), t("settings.backupHint"), `<button class="btn" data-act="backup">${icon("export")}${t("settings.backupExport")}</button>`)}
       ${row(t("settings.restore"), t("settings.restoreHint"), `<button class="btn danger" data-act="restore">${icon("import")}${t("settings.restoreButton")}</button>`)}
       ${row(t("settings.version"), "", `<span class="muted">${esc(store.info.version ?? "")}</span>`)}
@@ -131,7 +132,7 @@ export function renderSettings(main) {
     store.save();
   });
   $("#previewLang", main).onchange = (e) => { store.view.previewLang = e.target.value; preview(); };
-  on(main, "[data-act]", "click", (_e, b) => ({ folder: () => store.api.openDataDir(), backup: exportBackup, restore: restoreBackup })[b.dataset.act]?.());
+  on(main, "[data-act]", "click", (_e, b) => ({ folder: () => store.api.openDataDir(), inbox: () => store.api.openInbox(), backup: exportBackup, restore: restoreBackup })[b.dataset.act]?.());
 }
 
 async function exportBackup() {

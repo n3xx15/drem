@@ -83,11 +83,13 @@ jobs:
             "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Append
           }
       - run: npm run dist:win
+      - name: Claude connector (.mcpb)
+        run: npm run build:mcpb
       - name: Checksums and SBOM
         shell: bash
         run: |
           cd dist
-          sha256sum Recallo-Setup-*.exe > SHA256SUMS.txt
+          sha256sum Recallo-Setup-*.exe Recallo-Claude-Connector-*.mcpb > SHA256SUMS.txt
           cd ..
           npm sbom --sbom-format cyclonedx --omit dev > dist/sbom.cdx.json
       - uses: actions/upload-artifact@v6
@@ -95,6 +97,7 @@ jobs:
           name: Recallo-${{ steps.version.outputs.version }}
           path: |
             dist/Recallo-Setup-*.exe
+            dist/Recallo-Claude-Connector-*.mcpb
             dist/SHA256SUMS.txt
             dist/sbom.cdx.json
           retention-days: 14
