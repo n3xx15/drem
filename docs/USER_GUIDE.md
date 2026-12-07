@@ -44,6 +44,10 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 - **Share a folder:** folder page → *⋯ → Ordner exportieren*. One file with all decks and sub-folders.
 - **Generate decks with AI:** see [AI_DECK_GENERATION.md](AI_DECK_GENERATION.md).
 
+## Creating decks with Claude
+
+With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude Desktop, ask Claude directly, e.g. *"Add 20 words about travelling to my deck Russisch – Grundwortschatz."* New decks and cards appear in Recallo automatically with a short notification (*Eingang …*). If Recallo is closed, they are imported at the next start; during a study round, after the round. *Einstellungen → Daten → Eingang öffnen* shows the inbox folder – you can also drop deck files there yourself.
+
 ## Settings
 
 - **Abfrage:** until which phase multiple choice is used, when and how spelling practice happens, the writing help in phase 3, directions, answer tolerance.
