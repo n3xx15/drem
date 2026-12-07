@@ -13,7 +13,8 @@
     "check": "node scripts/check.mjs",
     "pack:win": "electron-builder --win --x64 --dir",
     "dist:win": "npm run pack:win && node scripts/installer.mjs",
-    "test:ui": "node tests/ui/smoke.mjs"
+    "test:ui": "node tests/ui/smoke.mjs",
+    "build:mcpb": "node scripts/mcpb.mjs"
   },
   "author": "n3xx15",
   "build": {
@@ -65,8 +66,12 @@
     }
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "electron": "45.6.1",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "zod": "4.6.7"
   },
   "overrides": {
     "tar": "^8.1.3"
