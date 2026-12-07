@@ -51,7 +51,16 @@ export function renderSettings(main) {
     <section class="card settings-section"><h2>${t("settings.questions")}</h2>
       ${row(t("settings.choiceUntil"), t("settings.choiceUntilHint"),
         select("choiceUntilPhase", [0, 1, 2, 3, 4, 5, 6].map((n) => [n, n === 0 ? t("settings.choiceNever") : n === 6 ? t("settings.choiceAlways") : t("settings.choicePhases", { n })]), st.choiceUntilPhase))}
-      ${toggle("copyInChoicePhases", st.copyInChoicePhases, t("settings.copy"), t("settings.copyHint"))}
+      ${row(t("settings.spellingWhen"), t("settings.spellingWhenHint"), select("spelling.when",
+        [["newAndWrong", t("settings.spellingNewAndWrong")], ["wrong", t("settings.spellingWrong")], ["new", t("settings.spellingNew")],
+          ["always", t("settings.spellingAlways")], ["never", t("settings.spellingNever")]], st.spelling.when))}
+      ${row(t("settings.spellingMode"), t("settings.spellingModeHint"), select("spelling.mode",
+        [["recall", t("settings.spellingRecall")], ["copy", t("settings.spellingCopy")]], st.spelling.mode))}
+      ${row(t("settings.showSeconds"), t("settings.showSecondsHint"), `<input class="input narrow" type="number" min="1" max="10" data-set="spelling.showSeconds" data-number value="${st.spelling.showSeconds}">`)}
+      ${toggle("spelling.autoAdvance", st.spelling.autoAdvance, t("settings.autoAdvance"), t("settings.autoAdvanceHint"))}
+      ${row(t("settings.scaffold"), t("settings.scaffoldHint"), select("scaffold",
+        [["mixed", t("settings.scaffoldMixed")], ["letters", t("settings.scaffoldLetters")], ["hint", t("settings.scaffoldHintOnly")], ["off", t("settings.scaffoldOff")]], st.scaffold))}
+      ${row(t("settings.scaffoldUntil"), "", select("scaffoldUntilPhase", [3, 4, 5].map((n) => [n, t("settings.untilPhase", { n })]), st.scaffoldUntilPhase))}
       ${row(t("settings.choiceDirection"), "", select("choiceDirection", [["mixed", t("settings.dirMixed")], ["toTarget", t("settings.dirToTarget")], ["toNative", t("settings.dirToNative")]], st.choiceDirection))}
       ${row(t("settings.writeDirection"), "", select("writeDirection", [["toTarget", t("settings.writeToTarget")], ["mixed", t("settings.dirMixed")]], st.writeDirection))}
       ${toggle("matching.ignoreMarks", st.matching.ignoreMarks, t("settings.ignoreMarks"), t("settings.ignoreMarksHint"))}
@@ -106,7 +115,8 @@ export function renderSettings(main) {
     const key = el.dataset.set;
     let value = el.type === "checkbox" ? el.checked : el.value;
     if ("number" in el.dataset) value = Math.max(0, Number.parseInt(value, 10) || 0);
-    if (key === "choiceUntilPhase") value = Number(value);
+    if (key === "spelling.showSeconds") { value = Math.min(10, Math.max(1, value || 3)); el.value = value; }
+    if (key === "choiceUntilPhase" || key === "scaffoldUntilPhase") value = Number(value);
     setPath(st, key, value);
     if (key === "uiLanguage") return store.commit();
     store.save();

@@ -31,11 +31,13 @@ export function phaseChartHtml(s) {
       <div class="bar-label">${t("phase.n", { n: p.phase })}</div>${sub}</div>`;
   }).join("");
   const mc = settings.choiceUntilPhase;
+  const helpUntil = settings.scaffold === "off" ? mc : Math.max(mc, settings.scaffoldUntilPhase);
   return `<div class="card card-pad"><h2>${t("chart.title")}</h2>
     <div class="chart" role="img" aria-label="${t("chart.aria")}">${bars}</div>
     <div class="legend">
-      ${mc >= 1 ? `<span>${t(settings.copyInChoicePhases ? "chart.legendChoiceCopy" : "chart.legendChoice", { to: mc })}</span>` : ""}
-      ${mc < 6 ? `<span>${t("chart.legendWrite", { from: mc + 1 })}</span>` : ""}
+      ${mc >= 1 ? `<span>${t(settings.spelling.when === "never" ? "chart.legendChoice" : "chart.legendChoiceSpelling", { to: mc })}</span>` : ""}
+      ${helpUntil > mc ? `<span>${t("chart.legendScaffold", { from: mc + 1, to: helpUntil })}</span>` : ""}
+      ${helpUntil < 6 ? `<span>${t("chart.legendWrite", { from: helpUntil + 1 })}</span>` : ""}
       <span>${t("chart.legendHatched")}</span></div></div>`;
 }
 

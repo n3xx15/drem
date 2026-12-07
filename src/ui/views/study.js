@@ -1,14 +1,18 @@
-import { getLanguage, layoutFor } from "../../core/languages/index.js";
+import { getLanguage, layoutFor, usesNonLatinScript } from "../../core/languages/index.js";
 import { deckById } from "../../core/library.js";
 import { shuffle } from "../../core/random.js";
-import { buildExercise, checkResponse, dueCards, recordResult } from "../../core/study/session.js";
-import { compareCopy } from "../../core/text.js";
+import { buildExercise, checkResponse, dueCards, needsSpelling, recordResult } from "../../core/study/session.js";
+import { compareCopy, normalize } from "../../core/text.js";
 import { conceptHtml, detailHtml } from "../cardViews.js";
-import { attachPhysicalMapping, createKeyboard } from "../components/keyboard.js";
+import { attachPhysicalMapping, createKeyboard, insertText } from "../components/keyboard.js";
 import { toast } from "../components/overlay.js";
 import { $, esc, icon, phaseChip } from "../dom.js";
-import { store } from "../store.js";
 import { languageLabel, t } from "../i18n.js";
+import { store } from "../store.js";
+
+const AUTO_ADVANCE_MS = 700;
+let timer = null;
+const clearTimer = () => { clearTimeout(timer); timer = null; };
 
 export function startStudy({ scope, practice = false, cards = null }) {
   const list = cards ?? dueCards(store.library, scope, { practice });
@@ -17,7 +21,7 @@ export function startStudy({ scope, practice = false, cards = null }) {
     practice,
     returnTo: { ...store.view },
     queue: list.map((card) => ({ card, isRepeat: false })),
-    total: list.length, done: 0, right: 0, wrong: 0, copyMistakes: 0, wrongCards: [],
+    total: list.length, done: 0, right: 0, wrong: 0, spellingMistakes: 0, wrongCards: [],
     keyboardVisible: true,
     cur: null,
   };
@@ -26,19 +30,23 @@ export function startStudy({ scope, practice = false, cards = null }) {
 }
 
 function next() {
+  clearTimer();
   const s = store.session;
   const item = s.queue.shift();
   if (!item) { s.cur = null; s.finished = true; return store.emit(); }
   const exercise = buildExercise(store.library, item.card, { isRepeat: item.isRepeat });
   s.cur = {
     ...item, exercise,
+    isNew: !item.isRepeat && item.card.progress.correct + item.card.progress.wrong === 0,
     stage: exercise.intro ? "intro" : "ask",
-    selected: new Set(), given: "", verdict: null, copyDone: !exercise.copy,
+    selected: new Set(), given: "", verdict: null,
+    spelling: null, spellDone: true,
   };
   store.emit();
 }
 
 export function endStudy() {
+  clearTimer();
   const back = store.session?.returnTo ?? { name: "home" };
   store.session = null;
   store.saveNow();
@@ -50,15 +58,23 @@ export function endStudy() {
 function answer(response) {
   const c = store.session.cur;
   if (c.stage !== "ask") return;
-  c.verdict = checkResponse(c.exercise, response, store.library.settings);
-  if (c.exercise.mode === "choice") c.selected = new Set(response);
+  const settings = store.library.settings;
+  c.verdict = checkResponse(c.exercise, response, settings);
+  if (c.exercise.mode === "choice") {
+    c.selected = new Set(response);
+    if (needsSpelling(c.exercise, { correct: c.verdict, isNew: c.isNew }, settings)) {
+      c.spelling = { ...c.exercise.spelling, mode: settings.spelling.mode, stage: settings.spelling.mode === "recall" ? "show" : "copy", typed: "", retry: false };
+      c.spellDone = false;
+    }
+  }
   c.stage = "answered";
   store.emit();
 }
 
 function commit(correct) {
+  clearTimer();
   const s = store.session, c = s.cur;
-  if (!c || c.stage !== "answered" || !c.copyDone) return;
+  if (!c || c.stage !== "answered" || !c.spellDone) return;
   c.stage = "done";
   if (!c.isRepeat) {
     s.done++;
@@ -71,6 +87,17 @@ function commit(correct) {
   }
   if (!correct && store.library.settings.repeatWrongInSession) s.queue.push({ card: c.card, isRepeat: true });
   next();
+}
+
+function finishSpelling() {
+  const c = store.session.cur;
+  c.spellDone = true;
+  c.spelling.stage = "done";
+  store.emit();
+  if (store.library.settings.spelling.autoAdvance) {
+    clearTimer();
+    timer = setTimeout(() => { if (store.session?.cur === c) commit(c.verdict); }, AUTO_ADVANCE_MS);
+  }
 }
 
 // ---------------------------------------------------------------- rendering
@@ -93,7 +120,10 @@ function instruction(ex) {
     if (ex.multi) return t("study.chooseAll");
     return ex.answerLang ? t("study.chooseIn", { language: languageLabel(ex.answerLang) }) : t("study.choose");
   }
-  if (ex.mode === "write") return t("study.writeIn", { language: languageLabel(ex.lang) });
+  if (ex.mode === "write") {
+    if (ex.scaffold?.kind === "letters") return t("study.arrangeLetters", { language: languageLabel(ex.lang) });
+    return t("study.writeIn", { language: languageLabel(ex.lang) });
+  }
   return t("study.selfInstruction");
 }
 
@@ -106,16 +136,51 @@ function feedbackHtml(c) {
     ${!c.verdict || ex.mode === "write" ? `<div class="fs">${esc(correctText)}</div>` : ""}</div></div>`;
 }
 
-function copyHtml(copy) {
-  return `<div class="copy" id="copyBox">
-    <div class="copy-label">${icon("keyboard")}${esc(t("copy.title", { language: languageLabel(copy.lang) }))}</div>
-    <div class="copy-target" id="copyTarget" lang="${esc(copy.lang)}"></div>
-    <input class="input answer-input" id="copyInput" autocomplete="off" spellcheck="false" aria-label="${t("copy.aria")}" lang="${esc(copy.lang)}">
-    <div class="copy-msg" id="copyMsg" aria-live="polite"></div>
-    <div id="copyKeyboard"></div></div>`;
+function physicalHint(lang) {
+  return store.library.settings.keyboard.physicalMapping && usesNonLatinScript(lang)
+    ? `<div class="type-hint">${icon("keyboard")}${esc(t("keyboard.physicalHint"))}</div>` : "";
+}
+
+function scaffoldHtml(sc) {
+  if (!sc) return "";
+  if (sc.kind === "hint") {
+    return `<div class="scaffold-hint" aria-label="${t("study.hintPattern")}">${sc.pattern.map((ch) => `<span class="sh ${ch === "_" ? "blank" : ""}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("")}</div>`;
+  }
+  return `<div class="tiles-row" role="group" aria-label="${t("study.letterTiles")}">${sc.tiles.map((ch, i) => `<button type="button" class="tile" data-tile="${i}">${esc(ch)}</button>`).join("")}</div>`;
+}
+
+function spellingHtml(sp) {
+  const lang = languageLabel(sp.lang);
+  const letters = [...sp.text.normalize("NFD").replace(/\p{M}/gu, "")].map((ch) => (ch === " " ? "&nbsp;" : "•")).join("");
+  let head, body;
+  if (sp.stage === "copy") {
+    head = t("spelling.copyTitle", { language: lang });
+    body = `<div class="spell-target" id="spellTarget" lang="${esc(sp.lang)}"></div>
+      <input class="input answer-input" id="spellInput" autocomplete="off" spellcheck="false" aria-label="${t("spelling.aria")}" lang="${esc(sp.lang)}">
+      <div class="spell-msg" id="spellMsg" aria-live="polite"></div>${physicalHint(sp.lang)}<div id="spellKeyboard"></div>`;
+  } else if (sp.stage === "show") {
+    head = t(sp.retry ? "spelling.retryTitle" : "spelling.showTitle", { language: lang });
+    body = `<div class="spell-target shown" lang="${esc(sp.lang)}">${esc(sp.text)}</div>
+      <div class="countdown"><span style="animation-duration:${store.library.settings.spelling.showSeconds}s"></span></div>
+      <div class="spell-actions"><button class="btn primary" data-act="spell-write">${t("spelling.writeNow")} <span class="kbd">Enter</span></button></div>`;
+  } else if (sp.stage === "write") {
+    head = t("spelling.writeTitle", { language: lang });
+    body = `<div class="spell-target covered" aria-hidden="true">${letters}</div>
+      <input class="input answer-input" id="spellInput" autocomplete="off" spellcheck="false" aria-label="${t("spelling.aria")}" lang="${esc(sp.lang)}">
+      ${physicalHint(sp.lang)}
+      <div class="spell-actions"><button class="btn subtle" data-act="spell-peek">${icon("search")}${t("spelling.peek")}</button>
+        <button class="btn primary" data-act="spell-check">${t("study.check")} <span class="kbd">Enter</span></button></div>
+      <div id="spellKeyboard"></div>`;
+  } else {
+    head = t("spelling.doneTitle");
+    body = `<div class="spell-target ok" lang="${esc(sp.lang)}">${esc(sp.text)}</div>`;
+  }
+  return `<div class="spell" id="spellBox" data-answer="${esc(sp.text)}">
+    <div class="spell-label">${icon("keyboard")}${esc(head)}</div>${body}</div>`;
 }
 
 export function renderStudy(main) {
+  clearTimer();
   const s = store.session;
   if (!s) return endStudy();
   const pct = s.total ? (s.done / s.total) * 100 : 0;
@@ -154,14 +219,18 @@ export function renderStudy(main) {
     }).join("")}</div>`;
   } else if (ex.mode === "write") {
     const state = c.stage === "answered" ? (c.verdict ? "ok" : "bad") : "";
-    html += `<div class="answer-wrap"><input class="input answer-input ${state}" id="answer" autocomplete="off" spellcheck="false"
-      lang="${esc(ex.lang)}" value="${esc(c.given)}" ${c.stage === "answered" ? "readonly" : ""} aria-label="${t("study.answer")}"></div><div id="answerKeyboard"></div>`;
+    html += `${c.stage === "ask" && ex.scaffold?.kind === "hint" ? scaffoldHtml(ex.scaffold) : ""}
+      <div class="answer-wrap"><input class="input answer-input ${state}" id="answer" autocomplete="off" spellcheck="false"
+      lang="${esc(ex.lang)}" value="${esc(c.given)}" ${c.stage === "answered" ? "readonly" : ""} aria-label="${t("study.answer")}"></div>
+      ${c.stage === "ask" && ex.keyboard ? physicalHint(ex.lang) : ""}
+      ${c.stage === "ask" && ex.scaffold?.kind === "letters" ? scaffoldHtml(ex.scaffold) : ""}
+      <div id="answerKeyboard"></div>`;
   }
   if (c.stage === "answered") {
     html += feedbackHtml(c);
     if (ex.mode === "self") html += `<div class="self-answer">${esc(ex.answer)}</div>`;
     html += `<div class="detail-wrap">${detailHtml(card)}</div>`;
-    if (ex.copy) html += copyHtml(ex.copy);
+    if (c.spelling) html += spellingHtml(c.spelling);
   }
 
   html += `<div class="study-actions">`;
@@ -175,7 +244,7 @@ export function renderStudy(main) {
     html += `<span class="grow"></span><button class="btn lg" data-act="no">${t("study.didNotKnow")} <span class="kbd">2</span></button><button class="btn primary lg" data-act="yes">${t("study.knew")} <span class="kbd">1</span></button>`;
   } else {
     if (!c.verdict && ex.mode === "write" && c.given.trim()) html += `<button class="btn subtle" data-act="override">${t("study.typoCorrect")}</button>`;
-    html += `<span class="grow"></span><button class="btn primary lg" data-act="next" ${c.copyDone ? "" : "disabled"}>${t("study.next")} <span class="kbd">Enter</span></button>`;
+    html += `<span class="grow"></span><button class="btn primary lg" data-act="next" ${c.spellDone ? "" : "disabled"}>${t("study.next")} <span class="kbd">Enter</span></button>`;
   }
   html += `</div>`;
   box.innerHTML = html;
@@ -187,22 +256,24 @@ function keyboardFor(lang, deck) {
   return layoutFor(lang, store.library.settings);
 }
 
-function mountKeyboard(slot, input, lang, deck) {
+function mountKeyboard(slot, input, lang, deck, { onScreen = true } = {}) {
   const layout = keyboardFor(lang, deck);
   if (!layout) return null;
   const s = store.session;
-  const kb = s.keyboardVisible ? createKeyboard(layout, () => input) : null;
-  const toggle = document.createElement("div");
-  toggle.className = "kb-toggle";
-  toggle.innerHTML = `<button class="btn subtle" type="button">${icon("keyboard")}${t(s.keyboardVisible ? "keyboard.hide" : "keyboard.show")}</button>`;
-  toggle.querySelector("button").onclick = () => {
-    s.keyboardVisible = !s.keyboardVisible;
-    const typed = input.value;
-    if (input.id === "answer") s.cur.given = typed;
-    store.emit();
-    if (input.id === "copyInput") { const ci = $("#copyInput"); ci.value = typed; ci.dispatchEvent(new Event("input")); }
-  };
-  slot.append(toggle);
+  const kb = onScreen && s.keyboardVisible ? createKeyboard(layout, () => input) : null;
+  if (onScreen) {
+    const toggle = document.createElement("div");
+    toggle.className = "kb-toggle";
+    toggle.innerHTML = `<button class="btn subtle" type="button">${icon("keyboard")}${t(s.keyboardVisible ? "keyboard.hide" : "keyboard.show")}</button>`;
+    toggle.querySelector("button").onclick = () => {
+      s.keyboardVisible = !s.keyboardVisible;
+      const typed = input.value;
+      if (input.id === "answer") s.cur.given = typed;
+      if (input.id === "spellInput" && s.cur.spelling) s.cur.spelling.typed = typed;
+      store.emit();
+    };
+    slot.append(toggle);
+  }
   if (kb) slot.append(kb);
   attachPhysicalMapping(input, layout, lang, (code) => kb?.flash(code));
   return kb;
@@ -228,11 +299,33 @@ function bindCard(box, c, deck) {
   const input = $("#answer", box);
   if (input) {
     input.oninput = () => { c.given = input.value; };
-    if (ex.keyboard) mountKeyboard($("#answerKeyboard", box), input, ex.lang, deck);
+    const letters = c.stage === "ask" && ex.scaffold?.kind === "letters";
+    if (ex.keyboard) mountKeyboard($("#answerKeyboard", box), input, ex.lang, deck, { onScreen: !letters });
+    if (letters) bindTiles(box, input, ex);
     if (c.stage === "ask") { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
   }
-  if (c.stage === "answered" && ex.copy) bindCopy(box, c, deck);
+  if (c.stage === "answered" && c.spelling) bindSpelling(box, c, deck);
   else if (c.stage === "answered") box.querySelector('[data-act="next"],[data-act="yes"]')?.focus({ preventScroll: true });
+}
+
+/** Letter tiles: clicking inserts the letter; tiles already present in the input are marked as used. */
+function bindTiles(box, input, ex) {
+  const tiles = [...box.querySelectorAll(".tile")];
+  const key = (ch) => normalize(ch, ex.lang, store.library.settings.matching);
+  const sync = () => {
+    const pool = [...input.value].map(key);
+    for (const tile of tiles) {
+      const i = pool.indexOf(key(tile.textContent));
+      tile.classList.toggle("used", i !== -1);
+      if (i !== -1) pool.splice(i, 1);
+    }
+  };
+  tiles.forEach((tile) => {
+    tile.addEventListener("mousedown", (e) => e.preventDefault());
+    tile.onclick = () => { if (!tile.classList.contains("used")) { insertText(input, tile.textContent); input.focus(); } };
+  });
+  input.addEventListener("input", sync);
+  sync();
 }
 
 function checkWritten() {
@@ -243,13 +336,62 @@ function checkWritten() {
   answer(c.given);
 }
 
-/** Copy exercise: live per-character feedback, wrong characters are pointed out immediately. */
-function bindCopy(box, c, deck) {
-  const { text, lang } = c.exercise.copy;
-  const input = $("#copyInput", box), target = $("#copyTarget", box), msg = $("#copyMsg", box), nextBtn = box.querySelector('[data-act="next"]');
-  const kb = mountKeyboard($("#copyKeyboard", box), input, lang, deck);
-  let lastError = -1;
+// ---------------------------------------------------------------- spelling practice
 
+function showAgain(retry) {
+  const sp = store.session.cur.spelling;
+  sp.stage = "show";
+  sp.retry = retry;
+  sp.typed = "";
+  store.emit();
+}
+
+function startWriting() {
+  const sp = store.session.cur.spelling;
+  if (sp.stage !== "show") return;
+  sp.stage = "write";
+  store.emit();
+}
+
+function checkRecall() {
+  const c = store.session.cur, sp = c.spelling;
+  const typed = $("#spellInput")?.value ?? "";
+  if (!typed.trim()) return toast(t("study.enterAnswer"));
+  const r = compareCopy(typed, sp.text, sp.lang, store.library.settings.matching);
+  if (r.complete) return finishSpelling();
+  store.session.spellingMistakes++;
+  toast(t("spelling.notYet", { typed }), 2500);
+  showAgain(true);
+}
+
+function bindSpelling(box, c, deck) {
+  const sp = c.spelling;
+  const settings = store.library.settings;
+  if (sp.stage === "show") {
+    $("[data-act=spell-write]", box).onclick = startWriting;
+    $("[data-act=spell-write]", box).focus({ preventScroll: true });
+    timer = setTimeout(() => { if (store.session?.cur === c && sp.stage === "show") startWriting(); }, settings.spelling.showSeconds * 1000);
+    return;
+  }
+  if (sp.stage === "done") return;
+  const input = $("#spellInput", box);
+  input.value = sp.typed;
+  input.addEventListener("input", () => { sp.typed = input.value; });
+  const kb = mountKeyboard($("#spellKeyboard", box), input, sp.lang, deck);
+  if (sp.stage === "write") {
+    $("[data-act=spell-check]", box).onclick = checkRecall;
+    $("[data-act=spell-peek]", box).onclick = () => showAgain(false);
+    input.focus();
+    return;
+  }
+  bindCopy(box, c, input, kb);
+}
+
+/** Copy mode: live per-character feedback, wrong characters are pointed out immediately. */
+function bindCopy(box, c, input, kb) {
+  const { text, lang } = c.spelling;
+  const target = $("#spellTarget", box), msg = $("#spellMsg", box);
+  let lastError = -1;
   const update = () => {
     const r = compareCopy(input.value, text, lang, store.library.settings.matching);
     target.innerHTML = r.target.map((g, i) => {
@@ -259,32 +401,26 @@ function bindCopy(box, c, deck) {
     input.classList.toggle("bad", r.firstError >= 0);
     input.classList.toggle("ok", r.complete);
     if (r.firstError >= 0) {
-      if (r.firstError !== lastError) store.session.copyMistakes++;
+      if (r.firstError !== lastError) store.session.spellingMistakes++;
       lastError = r.firstError;
       const typed = r.typed[r.firstError], expected = r.target[r.firstError];
-      msg.className = "copy-msg bad";
       const show = (ch) => (ch === " " ? t("keyboard.space") : ch);
+      msg.className = "spell-msg bad";
       msg.textContent = expected === undefined
-        ? t("copy.tooMuch", { typed: show(typed) })
-        : t("copy.wrongChar", { typed: show(typed), expected: show(expected), n: r.firstError + 1 });
+        ? t("spelling.tooMuch", { typed: show(typed) })
+        : t("spelling.wrongChar", { typed: show(typed), expected: show(expected), n: r.firstError + 1 });
       kb?.highlight("Backspace");
     } else {
       lastError = -1;
-      if (r.complete) {
-        msg.className = "copy-msg ok";
-        msg.textContent = t("copy.done");
-      } else {
-        msg.className = "copy-msg";
-        msg.textContent = t("copy.remaining", { count: r.target.length - r.typed.length });
-      }
+      msg.className = "spell-msg";
+      msg.textContent = t("spelling.remaining", { count: r.target.length - r.typed.length });
       kb?.highlight(r.nextChar);
+      if (r.complete) return finishSpelling();
     }
-    c.copyDone = r.complete;
-    nextBtn.disabled = !r.complete;
   };
   input.addEventListener("input", update);
   update();
-  input.focus({ preventScroll: false });
+  input.focus();
 }
 
 function renderSummary(box) {
@@ -300,7 +436,7 @@ function renderSummary(box) {
     <div class="sum-stats">
       <div><div class="n score-r">${s.right}</div><div class="l">${t("summary.right")}</div></div>
       <div><div class="n score-w">${s.wrong}</div><div class="l">${t("summary.wrong")}</div></div>
-      <div><div class="n">${s.copyMistakes}</div><div class="l">${t("summary.copyMistakes")}</div></div>
+      <div><div class="n">${s.spellingMistakes}</div><div class="l">${t("summary.spellingMistakes")}</div></div>
     </div>
     <div class="actions center">
       ${s.wrongCards.length ? `<button class="btn" data-act="again">${icon("shuffle")}${t("summary.practiceWrong")}</button>` : ""}
@@ -324,7 +460,7 @@ export function studyKeydown(e) {
   if (!c) return;
   const ex = c.exercise;
   if (e.key === "Enter") {
-    if (e.target.tagName === "BUTTON" && !["next", undefined].includes(e.target.dataset.act)) return;
+    if (e.target.tagName === "BUTTON" && !["next", "spell-write", "spell-check", undefined].includes(e.target.dataset.act)) return;
     e.preventDefault();
     if (c.stage === "intro") { c.stage = "ask"; store.emit(); }
     else if (c.stage === "ask") {
@@ -332,8 +468,11 @@ export function studyKeydown(e) {
       else if (ex.mode === "self") { c.stage = "answered"; store.emit(); }
       else if (ex.multi && c.selected.size) answer([...c.selected]);
     } else if (c.stage === "answered" && ex.mode !== "self") {
-      if (!c.copyDone) $("#copyInput")?.focus();
-      else commit(c.verdict);
+      if (c.spelling && !c.spellDone) {
+        if (c.spelling.stage === "show") startWriting();
+        else if (c.spelling.stage === "write") checkRecall();
+        else $("#spellInput")?.focus();
+      } else commit(c.verdict);
     }
     return;
   }

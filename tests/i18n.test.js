@@ -74,6 +74,6 @@ test("plural forms and placeholders resolve per locale", () => {
   assert.equal(t("count.cards", { count: 5 }), "5 Karten");
   applyLocale("en");
   assert.equal(t("count.cards", { count: 1 }), "1 card");
-  assert.equal(t("copy.wrongChar", { typed: "ж", expected: "в", n: 1 }), "Wrong: “ж” instead of “в” (character 1) – please correct it.");
+  assert.equal(t("spelling.wrongChar", { typed: "ж", expected: "в", n: 1 }), "Wrong: “ж” instead of “в” (character 1) – please correct it.");
   assert.equal(t("does.not.exist"), "does.not.exist");
 });
