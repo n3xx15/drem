@@ -1,13 +1,13 @@
 # Deck format reference
 
-Recallo imports and exports decks as JSON (`recallo.deck`), several decks as a bundle (`recallo.bundle`), vocabulary as CSV, and – for compatibility – the German format of the predecessor "Vokabeltrainer". The machine-readable definition is [`schema/deck.schema.json`](../schema/deck.schema.json).
+DREM imports and exports decks as JSON (`drem.deck`), several decks as a bundle (`drem.bundle`), vocabulary as CSV, and – for compatibility – the German format of the predecessor "Vokabeltrainer". The machine-readable definition is [`schema/deck.schema.json`](../schema/deck.schema.json).
 
 ## File structure
 
 ```json
 {
-  "$schema": "https://github.com/n3xx15/recallo/blob/main/schema/deck.schema.json",
-  "format": "recallo.deck",
+  "$schema": "https://github.com/n3xx15/drem/blob/main/schema/deck.schema.json",
+  "format": "drem.deck",
   "version": 1,
   "deck": { … },
   "cards": [ … ]
@@ -16,7 +16,7 @@ Recallo imports and exports decks as JSON (`recallo.deck`), several decks as a b
 
 | Field | Required | Description |
 |---|---|---|
-| `format` | yes | Always `"recallo.deck"`. |
+| `format` | yes | Always `"drem.deck"`. |
 | `version` | yes | Format version, currently `1`. Files with a higher version are rejected with a request to update the app. |
 | `deck` | yes | Deck metadata. |
 | `cards` | yes | List of cards. Invalid cards are skipped and reported; the rest is imported. |
@@ -112,11 +112,11 @@ Exported from a folder. Importing recreates the sub-folder structure.
 
 ```json
 {
-  "format": "recallo.bundle",
+  "format": "drem.bundle",
   "version": 1,
   "name": "Sprachen",
   "decks": [
-    { "format": "recallo.deck", "version": 1, "deck": { … }, "cards": [ … ], "folder": ["Russisch"] }
+    { "format": "drem.deck", "version": 1, "deck": { … }, "cards": [ … ], "folder": ["Russisch"] }
   ]
 }
 ```
@@ -143,7 +143,7 @@ Files of the predecessor "Vokabeltrainer" (`kartei`, `sprache`, `uebersetzungssp
 Files placed in `%APPDATA%\Lernsystem\inbox\` (by the [Claude connector](CLAUDE_CONNECTOR.md) or by hand) are imported automatically. They are normal deck or bundle files and may carry an optional `inbox` object:
 
 ```json
-{ "format": "recallo.deck", "version": 1, "deck": { … }, "cards": [ … ],
+{ "format": "drem.deck", "version": 1, "deck": { … }, "cards": [ … ],
   "inbox": { "folder": ["Russisch", "Wortschatz"] } }
 ```
 
@@ -156,10 +156,10 @@ Without these, a deck with the same `id` or the same name and language is extend
 
 ### Change files
 
-Changes to existing content use their own format. All operations of a file are checked first and then applied together; if one fails, nothing changes. Recallo writes a backup before applying.
+Changes to existing content use their own format. All operations of a file are checked first and then applied together; if one fails, nothing changes. DREM writes a backup before applying.
 
 ```json
-{ "format": "recallo.changes", "version": 1, "operations": [
+{ "format": "drem.changes", "version": 1, "operations": [
   { "op": "setProgress", "card": "<card id>", "phase": 4 },
   { "op": "setProgress", "card": "<card id>", "reset": true },
   { "op": "updateCard", "card": "<card id>", "fields": { "explanation": "f., Plural: во́ды" } },

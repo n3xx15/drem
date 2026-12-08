@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/n3xx15/recallo/blob/main/schema/deck.schema.json",
-  "title": "Recallo deck file",
+  "$id": "https://github.com/n3xx15/drem/blob/main/schema/deck.schema.json",
+  "title": "DREM deck file",
   "description": "One deck (Kartei) with its cards. Give this schema to an AI model together with docs/AI_DECK_GENERATION.md to generate importable decks.",
   "type": "object",
   "required": ["format", "version", "deck", "cards"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
-    "format": { "const": "recallo.deck" },
+    "format": { "const": "drem.deck" },
     "version": { "const": 1 },
     "deck": { "$ref": "#/$defs/deck" },
     "cards": { "type": "array", "items": { "$ref": "#/$defs/card" } }

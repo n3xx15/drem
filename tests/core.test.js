@@ -78,7 +78,7 @@ test("languages resolve from codes and names", () => {
 
 test("deck files validate cards and report errors instead of failing", () => {
   const text = JSON.stringify({
-    format: "recallo.deck", version: 1,
+    format: "drem.deck", version: 1,
     deck: { id: "t", name: "T", kind: "general", contentLanguage: "de" },
     cards: [
       { id: "1", type: "choice", question: "Q?", options: ["a", "b"], answer: "a" },
@@ -94,7 +94,7 @@ test("deck files validate cards and report errors instead of failing", () => {
 });
 
 test("re-import updates content but keeps progress", () => {
-  const { lib, deck, parsed } = libraryWith("russian-grammar.recallo.json");
+  const { lib, deck, parsed } = libraryWith("russian-grammar.drem.json");
   const card = lib.cards.find((c) => c.externalId === "R01");
   card.progress.phase = 4;
   const again = importCards(lib, deck.id, parsed.cards.map((c) => c.externalId === "R01" ? { ...c, content: { ...c.content, title: "Neu" } } : c));
@@ -105,7 +105,7 @@ test("re-import updates content but keeps progress", () => {
 });
 
 test("export and import round-trip", () => {
-  const { lib, deck } = libraryWith("russian-basics.recallo.json");
+  const { lib, deck } = libraryWith("russian-basics.drem.json");
   lib.cards[0].progress = { ...lib.cards[0].progress, phase: 3, due: "2030-01-01" };
   const out = exportDeck(lib, deck);
   const back = parseDeckFile(out.json, "x.json");
@@ -118,7 +118,7 @@ test("export and import round-trip", () => {
 });
 
 test("vocabulary uses choice with spelling early and writing later; distractors share the language pair", () => {
-  const { lib } = libraryWith("russian-basics.recallo.json");
+  const { lib } = libraryWith("russian-basics.drem.json");
   const other = createDeck({ name: "ES", kind: "language", language: { target: "es", native: "de" } });
   lib.decks.push(other);
   const parsed = parseDeckFile(JSON.stringify([{ type: "vocab", term: "gato", translation: "Katze" }, { type: "vocab", term: "casa", translation: "Hausi" }]), "e.json");
@@ -139,7 +139,7 @@ test("vocabulary uses choice with spelling early and writing later; distractors 
 });
 
 test("concepts show an intro first and switch to writing for target-script answers later", () => {
-  const { lib } = libraryWith("russian-grammar.recallo.json");
+  const { lib } = libraryWith("russian-grammar.drem.json");
   const card = lib.cards.find((c) => c.externalId === "R05");
   assert.ok(buildExercise(lib, card).intro);
   card.progress = { ...card.progress, phase: 4, correct: 2 };
@@ -149,7 +149,7 @@ test("concepts show an intro first and switch to writing for target-script answe
 });
 
 test("general multiple-choice decks support several correct answers", () => {
-  const { lib } = libraryWith("cybersecurity-basics.recallo.json");
+  const { lib } = libraryWith("cybersecurity-basics.drem.json");
   const multi = lib.cards.find((c) => Array.isArray(c.content.answer));
   const ex = buildExercise(lib, multi);
   assert.ok(ex.multi);
@@ -192,7 +192,7 @@ test("legacy Windows-1251 files decode", () => {
 test("folders nest, move without cycles, and bundles round-trip", async () => {
   const { createFolder, moveFolder, moveDeck, deckIdsUnder, removeFolder, folderPath } = await import("../src/core/library.js");
   const { exportBundle, parseImportFile } = await import("../src/core/io/deckFile.js");
-  const { lib, deck } = libraryWith("russian-basics.recallo.json");
+  const { lib, deck } = libraryWith("russian-basics.drem.json");
   const a = createFolder(lib, "Sprachen");
   const b = createFolder(lib, "Russisch", a.id);
   moveDeck(lib, deck.id, b.id);
@@ -223,7 +223,7 @@ test("spelling practice follows the configured rule and skips short words", () =
 });
 
 test("the first writing phase offers letters or a hint, later phases do not", () => {
-  const { lib } = libraryWith("russian-basics.recallo.json");
+  const { lib } = libraryWith("russian-basics.drem.json");
   const card = lib.cards.find((c) => c.content.term === "соба́ка");
   card.progress.phase = 3;
   const seen = new Set();
@@ -271,7 +271,7 @@ test("change files apply all operations or none", async () => {
     (e) => e.code === "cardNotFound" && e.params.operation === 1);
   assert.equal(a.progress.phase, 1);
 
-  const counts = applyChanges(lib, readChanges({ format: "recallo.changes", version: 1, operations: [
+  const counts = applyChanges(lib, readChanges({ format: "drem.changes", version: 1, operations: [
     { op: "setProgress", card: a.id, phase: 3 },
     { op: "setProgress", card: b.id, reset: true },
     { op: "updateCard", card: a.id, fields: { explanation: "f." } },
@@ -290,5 +290,5 @@ test("change files apply all operations or none", async () => {
   assert.equal(lib.cards.length, 1);
   assert.throws(() => applyChanges(lib, [{ op: "setProgress", card: a.id, phase: 2, due: null }]), (e) => e.code === "invalidDue");
   assert.throws(() => applyChanges(lib, [{ op: "updateCard", card: a.id, fields: { translation: "" } }]), (e) => e.code === "required");
-  assert.throws(() => readChanges({ format: "recallo.changes", version: 1, operations: [] }), (e) => e.code === "noOperations");
+  assert.throws(() => readChanges({ format: "drem.changes", version: 1, operations: [] }), (e) => e.code === "noOperations");
 });

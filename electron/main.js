@@ -9,11 +9,11 @@ import { createStorage } from "./storage.js";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const UI_DIR = path.join(ROOT, "src");
 const SCHEME = "app";
-const ORIGIN = `${SCHEME}://recallo`;
+const ORIGIN = `${SCHEME}://drem`;
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 
 // The data folder name is fixed and independent of the product name, so renames never lose data.
-const DATA_DIR = process.env.RECALLO_DATA_DIR || path.join(app.getPath("appData"), "Lernsystem");
+const DATA_DIR = process.env.DREM_DATA_DIR || path.join(app.getPath("appData"), "Lernsystem");
 const LEGACY_FILE = path.join(app.getPath("appData"), "Vokabeltrainer", "vokabeln.json");
 app.setName(APP_NAME);
 app.setPath("userData", DATA_DIR);
@@ -140,7 +140,7 @@ handle("app:openInbox", () => shell.openPath(inbox.dir));
 
 handle("inbox:list", () => {
   const files = inbox.list();
-  if (files.some((f) => /"format"\s*:\s*"recallo\.changes"/.test(f.text))) storage.backupBeforeChanges();
+  if (files.some((f) => /"format"\s*:\s*"drem\.changes"/.test(f.text))) storage.backupBeforeChanges();
   return files;
 });
 handle("inbox:finish", (results) => inbox.finish(results));

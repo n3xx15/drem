@@ -51,7 +51,7 @@ function seedSamples() {
   const lib = store.library;
   for (const sample of SAMPLE_DECKS) {
     const parsed = parseImportFile(JSON.stringify(sample), "sample.json").decks[0];
-    const { deck } = resolveImportDeck(lib, parsed.deck, "Recallo");
+    const { deck } = resolveImportDeck(lib, parsed.deck, "DREM");
     importCards(lib, deck.id, parsed.cards);
   }
 }

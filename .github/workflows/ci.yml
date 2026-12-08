@@ -89,15 +89,15 @@ jobs:
         shell: bash
         run: |
           cd dist
-          sha256sum Recallo-Setup-*.exe Recallo-Claude-Connector-*.mcpb > SHA256SUMS.txt
+          sha256sum DREM-Setup-*.exe DREM-Claude-Connector-*.mcpb > SHA256SUMS.txt
           cd ..
           npm sbom --sbom-format cyclonedx --omit dev > dist/sbom.cdx.json
       - uses: actions/upload-artifact@v6
         with:
-          name: Recallo-${{ steps.version.outputs.version }}
+          name: DREM-${{ steps.version.outputs.version }}
           path: |
-            dist/Recallo-Setup-*.exe
-            dist/Recallo-Claude-Connector-*.mcpb
+            dist/DREM-Setup-*.exe
+            dist/DREM-Claude-Connector-*.mcpb
             dist/SHA256SUMS.txt
             dist/sbom.cdx.json
           retention-days: 14
@@ -115,7 +115,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v6
         with:
-          name: Recallo-${{ needs.build-windows.outputs.version }}
+          name: DREM-${{ needs.build-windows.outputs.version }}
           path: dist
       - name: Publish rolling pre-release
         env:

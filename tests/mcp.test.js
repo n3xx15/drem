@@ -14,10 +14,10 @@ import { createTools, ToolError } from "../mcp/tools.js";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 function makeDataDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "recallo-mcp-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "drem-mcp-"));
   const lib = emptyLibrary();
   const folder = createFolder(lib, "Sprachen");
-  const parsed = parseImportFile(fs.readFileSync(path.join(root, "examples/russian-basics.recallo.json"), "utf8"), "x.json").decks[0];
+  const parsed = parseImportFile(fs.readFileSync(path.join(root, "examples/russian-basics.drem.json"), "utf8"), "x.json").decks[0];
   const { deck } = resolveImportDeck(lib, parsed.deck, "Russisch");
   deck.folderId = folder.id;
   importCards(lib, deck.id, parsed.cards);
@@ -29,14 +29,14 @@ function makeDataDir() {
 }
 
 const deckFile = (cards, deck = {}) => ({
-  format: "recallo.deck", version: 1,
+  format: "drem.deck", version: 1,
   deck: { id: "food-a1", name: "Essen", kind: "language", language: { target: "ru", native: "de" }, ...deck },
   cards,
 });
 
 test("data dir follows the app's fixed folder name", () => {
   assert.equal(defaultDataDir({ APPDATA: "C:\\Users\\a\\AppData\\Roaming" }, "win32"), path.join("C:\\Users\\a\\AppData\\Roaming", "Lernsystem"));
-  assert.equal(defaultDataDir({ RECALLO_DATA_DIR: "/x" }, "win32"), "/x");
+  assert.equal(defaultDataDir({ DREM_DATA_DIR: "/x" }, "win32"), "/x");
 });
 
 test("lists decks with folder path and finds weak cards", () => {
@@ -104,19 +104,19 @@ test("stdio server answers MCP clients", async () => {
   const { dir } = makeDataDir();
   const transport = new StdioClientTransport({
     command: process.execPath, args: [path.join(root, "mcp/server.js")],
-    env: { ...process.env, RECALLO_DATA_DIR: dir }, stderr: "ignore",
+    env: { ...process.env, DREM_DATA_DIR: dir }, stderr: "ignore",
   });
   const client = new Client({ name: "test", version: "1.0.0" });
   await client.connect(transport);
   try {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["recallo_add_cards", "recallo_create_deck", "recallo_delete_cards", "recallo_get_deck",
-      "recallo_get_format", "recallo_get_weak_cards", "recallo_list_library", "recallo_set_progress", "recallo_update_cards",
-      "recallo_update_deck", "recallo_validate_deck"]);
-    assert.equal(tools.find((t) => t.name === "recallo_delete_cards").annotations.destructiveHint, true);
-    const created = await client.callTool({ name: "recallo_create_deck", arguments: { file: deckFile([{ id: "voda2", type: "vocab", term: "вода́", translation: "Wasser" }]) } });
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["drem_add_cards", "drem_create_deck", "drem_delete_cards", "drem_get_deck",
+      "drem_get_format", "drem_get_weak_cards", "drem_list_library", "drem_set_progress", "drem_update_cards",
+      "drem_update_deck", "drem_validate_deck"]);
+    assert.equal(tools.find((t) => t.name === "drem_delete_cards").annotations.destructiveHint, true);
+    const created = await client.callTool({ name: "drem_create_deck", arguments: { file: deckFile([{ id: "voda2", type: "vocab", term: "вода́", translation: "Wasser" }]) } });
     assert.equal(JSON.parse(created.content[0].text).queued, true);
-    const missing = await client.callTool({ name: "recallo_get_deck", arguments: { deck: "nope" } });
+    const missing = await client.callTool({ name: "drem_get_deck", arguments: { deck: "nope" } });
     assert.equal(missing.isError, true);
   } finally {
     await client.close();
@@ -134,7 +134,7 @@ test("change tools validate against the library and queue one change file", () =
   const r = tools.setProgress({ changes: [{ card: a.externalId, phase: 4 }, { card: b.id, reset: true }] });
   assert.deepEqual(r.changes, { progress: 2, content: 0, deleted: 0, decks: 0 });
   const file = JSON.parse(fs.readFileSync(r.file, "utf8"));
-  assert.equal(file.format, "recallo.changes");
+  assert.equal(file.format, "drem.changes");
   assert.equal(file.operations[0].card, a.id, "external ids are resolved to internal ids");
 
   assert.throws(() => tools.setProgress({ changes: [{ card: a.id, phase: 9 }] }), /Nothing was changed.*phase/);

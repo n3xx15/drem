@@ -1,10 +1,11 @@
 import { getCardType } from "../cardTypes/index.js";
 import { today as todayIso } from "../dates.js";
+import { isFormat } from "../app.js";
 import { AppError } from "../errors.js";
 import { deckById, ensureFolderPath } from "../library.js";
 import { dueDate, MAX_PHASE, newProgress } from "../scheduler.js";
 
-export const CHANGES_FORMAT = "recallo.changes";
+export const CHANGES_FORMAT = "drem.changes";
 export const CHANGES_FORMAT_VERSION = 1;
 export const MAX_OPERATIONS = 2000;
 
@@ -14,7 +15,7 @@ const fail = (code, params, message) => new AppError(code, params, message);
 
 /** Checks the envelope; operations themselves are checked against the library in applyChanges. */
 export function readChanges(data) {
-  if (data?.format !== CHANGES_FORMAT) throw fail("unknownFormat", { format: String(data?.format) }, `unknown format "${data?.format}"`);
+  if (!isFormat(data?.format, "changes")) throw fail("unknownFormat", { format: String(data?.format) }, `unknown format "${data?.format}"`);
   if (data.version > CHANGES_FORMAT_VERSION) {
     throw fail("newerFormat", { version: data.version, supported: CHANGES_FORMAT_VERSION }, `format version ${data.version} is newer than supported`);
   }

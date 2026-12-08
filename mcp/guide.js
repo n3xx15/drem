@@ -1,14 +1,14 @@
 // Condensed authoring rules for models; the full reference is docs/DECK_FORMAT.md.
-export const AUTHORING_GUIDE = `Recallo deck authoring guide
+export const AUTHORING_GUIDE = `DREM deck authoring guide
 
-Deck (recallo_create_deck "file"):
-{ "format": "recallo.deck", "version": 1,
+Deck (drem_create_deck "file"):
+{ "format": "drem.deck", "version": 1,
   "deck": { "id": "<stable-kebab-id>", "name": "<display name in the user's language>",
             "kind": "language", "language": { "target": "ru", "native": "de" },
             "source": { "generator": "ai", "model": "<your model name>" } },
   "cards": [ ... ] }
 - kind "language": learning a language; vocab cards allowed. kind "general": any other topic; set "contentLanguage" (e.g. "de") instead of "language"; no vocab cards.
-- Before creating, call recallo_list_library: reuse an existing deck (recallo_add_cards) instead of creating a near-duplicate.
+- Before creating, call drem_list_library: reuse an existing deck (drem_add_cards) instead of creating a near-duplicate.
 
 Cards (every card needs a unique, stable "id", e.g. "voda", "cloze-rad", "sec-012"; re-sending an id updates that card and keeps the learner's progress):
 - vocab: { "id", "type": "vocab", "term": "вода́", "translation": "Wasser", "reading": "wadá", "explanation": "f.", "accept": [], "examples": [{ "text", "reading", "translation" }] }

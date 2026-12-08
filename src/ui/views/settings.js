@@ -5,13 +5,14 @@ import { DEFAULT_SETTINGS } from "../../core/settings.js";
 import { decodeText } from "../../core/io/encoding.js";
 import { describeError } from "../../core/errors.js";
 import { today } from "../../core/dates.js";
+import { isFormat } from "../../core/app.js";
 import { createKeyboard } from "../components/keyboard.js";
 import { confirmDialog, toast } from "../components/overlay.js";
 import { $, esc, icon, on } from "../dom.js";
 import { CATALOGS, errorText, languageLabel, layoutLabel, locale, systemLocale, t } from "../i18n.js";
 import { store } from "../store.js";
 
-const BACKUP_FORMAT = "recallo.backup";
+const BACKUP_FORMAT = "drem.backup";
 
 const select = (key, options, value) => `<select class="input setting" data-set="${key}">${options
   .map(([v, label]) => `<option value="${esc(v)}" ${String(v) === String(value) ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>`;
@@ -138,7 +139,7 @@ export function renderSettings(main) {
 async function exportBackup() {
   const content = JSON.stringify({ format: BACKUP_FORMAT, createdAt: today(), library: store.library }, null, 1);
   const path = await store.api.saveFile({
-    title: t("settings.backupExport"), defaultName: `Recallo-Backup-${today()}.json`,
+    title: t("settings.backupExport"), defaultName: `DREM-Backup-${today()}.json`,
     variants: [{ label: t("settings.backupFormat"), extension: "json", content }],
   });
   if (path) toast(t("settings.backupDone", { path }), 5000);
@@ -154,7 +155,7 @@ async function restoreBackup() {
   } catch {
     return toast(t("settings.restoreInvalid"));
   }
-  if (data.format !== BACKUP_FORMAT || !data.library) return toast(t("settings.restoreNotBackup"), 5000);
+  if (!isFormat(data.format, "backup") || !data.library) return toast(t("settings.restoreNotBackup"), 5000);
   if (!(await confirmDialog(t("settings.restoreTitle"), t("settings.restoreText"), t("settings.restoreConfirm")))) return;
   try {
     store.library = migrate(data.library).library;

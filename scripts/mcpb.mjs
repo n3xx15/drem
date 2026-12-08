@@ -1,4 +1,4 @@
-// Builds the Claude Desktop extension (dist/Recallo-Claude-Connector-<version>.mcpb):
+// Builds the Claude Desktop extension (dist/DREM-Claude-Connector-<version>.mcpb):
 // one bundled server file, manifest, icon and the licenses of the bundled packages.
 import { build } from "esbuild";
 import { zipSync } from "fflate";
@@ -10,20 +10,20 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const out = path.join(root, "dist", "connector");
-const target = path.join(root, "dist", `Recallo-Claude-Connector-${pkg.version}.mcpb`);
+const target = path.join(root, "dist", `DREM-Claude-Connector-${pkg.version}.mcpb`);
 
 export const TOOLS = [
-  ["recallo_get_format", "Deck format, card types, languages and authoring rules"],
-  ["recallo_list_library", "Folders, decks, due cards and pending imports"],
-  ["recallo_get_deck", "Cards of one deck"],
-  ["recallo_get_weak_cards", "Cards the learner often gets wrong"],
-  ["recallo_validate_deck", "Check a deck with the app's import rules"],
-  ["recallo_create_deck", "Queue a new deck for import"],
-  ["recallo_add_cards", "Queue cards for an existing deck"],
-  ["recallo_update_cards", "Edit fields of existing cards, keeping progress"],
-  ["recallo_set_progress", "Set phase or due date, reset or pause cards"],
-  ["recallo_delete_cards", "Delete cards (backup first)"],
-  ["recallo_update_deck", "Rename a deck or move it into a folder"],
+  ["drem_get_format", "Deck format, card types, languages and authoring rules"],
+  ["drem_list_library", "Folders, decks, due cards and pending imports"],
+  ["drem_get_deck", "Cards of one deck"],
+  ["drem_get_weak_cards", "Cards the learner often gets wrong"],
+  ["drem_validate_deck", "Check a deck with the app's import rules"],
+  ["drem_create_deck", "Queue a new deck for import"],
+  ["drem_add_cards", "Queue cards for an existing deck"],
+  ["drem_update_cards", "Edit fields of existing cards, keeping progress"],
+  ["drem_set_progress", "Set phase or due date, reset or pause cards"],
+  ["drem_delete_cards", "Delete cards (backup first)"],
+  ["drem_update_deck", "Rename a deck or move it into a folder"],
 ];
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -56,13 +56,13 @@ fs.writeFileSync(path.join(out, "THIRD_PARTY_LICENSES.txt"), [...packages.values
 
 const manifest = {
   manifest_version: "0.3",
-  name: "recallo",
-  display_name: "Recallo",
+  name: "drem",
+  display_name: "DREM",
   version: pkg.version,
-  description: "Create, edit and schedule Recallo flashcards from Claude. Works locally, without network access.",
-  long_description: "Lets Claude read your Recallo folders and decks, create decks and cards, edit cards, change learning progress and reorganise decks. "
-    + "Everything is written as a file to a local inbox folder and applied by the Recallo app (with a backup before changes); "
-    + "the connector never writes your library directly. Requires Recallo 1.4 or newer for changes.",
+  description: "Create, edit and schedule DREM flashcards from Claude. Works locally, without network access.",
+  long_description: "Lets Claude read your DREM folders and decks, create decks and cards, edit cards, change learning progress and reorganise decks. "
+    + "Everything is written as a file to a local inbox folder and applied by the DREM app (with a backup before changes); "
+    + "the connector never writes your library directly. Requires DREM 2.0 or newer.",
   author: { name: "n3xx15" },
   icon: "icon.png",
   server: {
@@ -71,7 +71,7 @@ const manifest = {
     mcp_config: {
       command: "node",
       args: ["${__dirname}/server/index.mjs"],
-      env: { RECALLO_CONNECTOR_VERSION: pkg.version },
+      env: { DREM_CONNECTOR_VERSION: pkg.version },
     },
   },
   tools: TOOLS.map(([name, description]) => ({ name, description })),
@@ -95,7 +95,7 @@ fs.writeFileSync(target, zipSync(files, { level: 9 }));
 
 // The bundle must start and list its tools, exactly as Claude Desktop would launch it.
 async function verify() {
-  const child = spawn(process.execPath, [path.join(out, "server", "index.mjs")], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, RECALLO_DATA_DIR: path.join(out, ".verify") } });
+  const child = spawn(process.execPath, [path.join(out, "server", "index.mjs")], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, DREM_DATA_DIR: path.join(out, ".verify") } });
   const send = (msg) => child.stdin.write(JSON.stringify(msg) + "\n");
   const replies = [];
   let buffer = "";

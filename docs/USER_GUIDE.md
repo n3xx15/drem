@@ -1,10 +1,10 @@
 # User guide
 
-Recallo shows its interface in the Windows display language (German or English, otherwise English). Change it under *Einstellungen → Darstellung → Sprache der Oberfläche* / *Settings → Appearance → Interface language*. Menu names below are quoted in German with the English name in brackets where helpful.
+DREM shows its interface in the Windows display language (German or English, otherwise English). Change it under *Einstellungen → Darstellung → Sprache der Oberfläche* / *Settings → Appearance → Interface language*. Menu names below are quoted in German with the English name in brackets where helpful.
 
 ## First start
 
-Recallo opens with three example decks. The sidebar shows your **Bibliothek** (folders and decks) with the number of cards due today. **Übersicht** shows totals, the distribution over the six phases and all top-level folders and decks.
+DREM opens with three example decks. The sidebar shows your **Bibliothek** (folders and decks) with the number of cards due today. **Übersicht** shows totals, the distribution over the six phases and all top-level folders and decks.
 
 ## Decks and folders
 
@@ -22,7 +22,7 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 - **Lernen** studies due cards of the current deck, folder or – on the overview – everything.
 - **Frei üben** asks cards without changing their phases.
 - **Multiple choice:** click or press `1`–`4`. With several correct answers, select all and press *Prüfen*.
-- **Spelling practice** (phases 1–2, for new words and after mistakes by default): the word is shown for a few seconds (*Einprägen*), then covered. Write it from memory and press `Enter`; *Nochmal ansehen* shows it again. If it is not right yet, you see it again and retry. Once correct, Recallo continues automatically. In the settings you can choose when it appears (always / new words and mistakes / only mistakes / only new words / never), switch to plain copying with live per-character hints, change the display time or turn off automatic continuing. Words of up to three letters are skipped. This never changes the card's phase.
+- **Spelling practice** (phases 1–2, for new words and after mistakes by default): the word is shown for a few seconds (*Einprägen*), then covered. Write it from memory and press `Enter`; *Nochmal ansehen* shows it again. If it is not right yet, you see it again and retry. Once correct, DREM continues automatically. In the settings you can choose when it appears (always / new words and mistakes / only mistakes / only new words / never), switch to plain copying with live per-character hints, change the display time or turn off automatic continuing. Words of up to three letters are skipped. This never changes the card's phase.
 - **Writing with help** (phase 3 by default): either the word's letters are shown shuffled – click them in the right order or type – or the first letter and the length are given (м _ _ _ _).
 - **Tip:** your normal keyboard types Cyrillic/Greek directly in answer fields (by key position); the on-screen keyboard mainly shows where the keys are.
 - **Writing** (from phase 3): type the answer, `Enter` checks. *Doch richtig (Tippfehler)* counts a typo as correct; *Weiß ich nicht* reveals the answer.
@@ -39,14 +39,14 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 
 ## Import, export and sharing
 
-- **Import:** *Importieren* (sidebar) or *⋯ → In diese Kartei importieren*. Supported: Recallo JSON, folder bundles, CSV, Vokabeltrainer files. The dialog shows how many cards are valid and lists errors.
+- **Import:** *Importieren* (sidebar) or *⋯ → In diese Kartei importieren*. Supported: DREM JSON, folder bundles, CSV, Vokabeltrainer files. The dialog shows how many cards are valid and lists errors.
 - **Share a deck:** *⋯ → Exportieren → Zum Teilen*. The file contains no learning progress.
 - **Share a folder:** folder page → *⋯ → Ordner exportieren*. One file with all decks and sub-folders.
 - **Generate decks with AI:** see [AI_DECK_GENERATION.md](AI_DECK_GENERATION.md).
 
 ## Creating decks with Claude
 
-With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude Desktop, ask Claude directly, e.g. *"Add 20 words about travelling to my deck Russisch – Grundwortschatz."* Claude can also edit cards, change their phase or due date (*"I know these already, put them into phase 5"*), reset or pause them, delete cards and rename or move decks. New decks and changes appear in Recallo automatically with a short notification (*Eingang …*); before changes are applied, Recallo saves a backup that you can restore under *Einstellungen → Daten → Sicherung wiederherstellen*. If Recallo is closed, they are imported at the next start; during a study round, after the round. *Einstellungen → Daten → Eingang öffnen* shows the inbox folder – you can also drop deck files there yourself.
+With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude Desktop, ask Claude directly, e.g. *"Add 20 words about travelling to my deck Russisch – Grundwortschatz."* Claude can also edit cards, change their phase or due date (*"I know these already, put them into phase 5"*), reset or pause them, delete cards and rename or move decks. New decks and changes appear in DREM automatically with a short notification (*Eingang …*); before changes are applied, DREM saves a backup that you can restore under *Einstellungen → Daten → Sicherung wiederherstellen*. If DREM is closed, they are imported at the next start; during a study round, after the round. *Einstellungen → Daten → Eingang öffnen* shows the inbox folder – you can also drop deck files there yourself.
 
 ## Settings
 
@@ -57,7 +57,7 @@ With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude De
 ## Backups and moving to another computer
 
 1. *Einstellungen → Sicherung exportieren* on the old computer.
-2. Install Recallo on the new computer, *Wiederherstellen …* and select the file.
+2. Install DREM on the new computer, *Wiederherstellen …* and select the file.
 
 Automatic backups are in `%APPDATA%\Lernsystem\backups`.
 
@@ -67,4 +67,4 @@ Automatic backups are in `%APPDATA%\Lernsystem\backups`.
 
 **What happens if I don't study for a few days?** Nothing is lost. Due cards accumulate and the oldest are asked first. Use *Maximal pro Runde* to work through them in portions.
 
-**Does Recallo need the internet?** No. It never connects to the internet.
+**Does DREM need the internet?** No. It never connects to the internet.

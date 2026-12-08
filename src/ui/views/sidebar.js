@@ -38,7 +38,7 @@ export function renderSidebar(el) {
   const all = stats(lib, null);
   const tree = folderRows(null, 0) + decksIn(lib, null).sort(byName).map((d) => deckRow(d, 0)).join("");
   el.innerHTML = `
-    <div class="brand"><div class="brand-logo">R</div>${esc(store.info.name ?? "Recallo")}</div>
+    <div class="brand"><div class="brand-logo">D</div>${esc(store.info.name ?? "DREM")}</div>
     <button class="nav-item ${store.view.name === "home" ? "active" : ""}" data-nav="home">${icon("home")}<span class="label">${t("nav.overview")}</span>${all.due ? `<span class="badge">${all.due}</span>` : ""}</button>
     <div class="nav-section"><span>${t("nav.library")}</span>
       <button class="icon-btn" data-act="new" title="${t("sidebar.new")}" aria-label="${t("sidebar.newAria")}">${icon("plus")}</button></div>
@@ -78,12 +78,12 @@ function bind(el) {
   el.ondragstart = (e) => {
     const src = e.target.closest("[data-drag]");
     if (!src) return;
-    e.dataTransfer.setData("text/x-recallo", src.dataset.drag);
+    e.dataTransfer.setData("text/x-drem", src.dataset.drag);
     e.dataTransfer.effectAllowed = "move";
   };
   el.ondragover = (e) => {
     const zone = e.target.closest("[data-drop]");
-    if (!zone || !e.dataTransfer.types.includes("text/x-recallo")) return;
+    if (!zone || !e.dataTransfer.types.includes("text/x-drem")) return;
     e.preventDefault();
     el.querySelectorAll(".drag-over").forEach((z) => z !== zone && z.classList.remove("drag-over"));
     zone.classList.add("drag-over");
@@ -91,7 +91,7 @@ function bind(el) {
   el.ondragleave = (e) => e.target.closest?.("[data-drop]")?.classList.remove("drag-over");
   el.ondrop = (e) => {
     const zone = e.target.closest("[data-drop]");
-    const payload = e.dataTransfer.getData("text/x-recallo");
+    const payload = e.dataTransfer.getData("text/x-drem");
     el.querySelectorAll(".drag-over").forEach((z) => z.classList.remove("drag-over"));
     if (!zone || !payload) return;
     e.preventDefault();

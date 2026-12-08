@@ -82,7 +82,7 @@ jobs:
         shell: bash
         run: |
           cd dist
-          sha256sum Recallo-Setup-*.exe Recallo-Claude-Connector-*.mcpb > SHA256SUMS.txt
+          sha256sum DREM-Setup-*.exe DREM-Claude-Connector-*.mcpb > SHA256SUMS.txt
           cd ..
           npm sbom --sbom-format cyclonedx --omit dev > dist/sbom.cdx.json
       - name: Publish release
@@ -91,5 +91,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release create "v$VERSION" dist/Recallo-Setup-*.exe dist/Recallo-Claude-Connector-*.mcpb dist/SHA256SUMS.txt dist/sbom.cdx.json \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Recallo $VERSION" --notes-file release-notes.md --latest
+          gh release create "v$VERSION" dist/DREM-Setup-*.exe dist/DREM-Claude-Connector-*.mcpb dist/SHA256SUMS.txt dist/sbom.cdx.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DREM $VERSION" --notes-file release-notes.md --latest

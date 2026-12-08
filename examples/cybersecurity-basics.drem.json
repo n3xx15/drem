@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/deck.schema.json",
-  "format": "recallo.deck",
+  "format": "drem.deck",
   "version": 1,
   "deck": {
     "id": "sec-basics",

@@ -7,13 +7,13 @@ import schema from "../schema/deck.schema.json" with { type: "json" };
 import { createDataAccess, defaultDataDir } from "./data.js";
 import { createTools, MAX_CARDS_PER_CALL, ToolError } from "./tools.js";
 
-const VERSION = process.env.RECALLO_CONNECTOR_VERSION || "0.0.0-dev";
+const VERSION = process.env.DREM_CONNECTOR_VERSION || "0.0.0-dev";
 const tools = createTools(createDataAccess(defaultDataDir()), { schema });
 
-const card = z.record(z.string(), z.unknown()).describe("One card; see recallo_get_format for the fields per type.");
+const card = z.record(z.string(), z.unknown()).describe("One card; see drem_get_format for the fields per type.");
 const cards = z.array(card).min(1).max(MAX_CARDS_PER_CALL);
 const deckFile = z.object({
-  format: z.literal("recallo.deck"),
+  format: z.literal("drem.deck"),
   version: z.literal(1),
   deck: z.object({
     id: z.string().optional().describe("Stable kebab-case id"),
@@ -23,20 +23,20 @@ const deckFile = z.object({
     contentLanguage: z.string().optional(),
   }).passthrough(),
   cards,
-}).passthrough().describe("A complete recallo.deck file");
-const deckRef = z.string().min(1).describe("Deck id, external id or exact name from recallo_list_library");
+}).passthrough().describe("A complete drem.deck file");
+const deckRef = z.string().min(1).describe("Deck id, external id or exact name from drem_list_library");
 const skipInvalid = z.boolean().optional().describe("Queue the valid cards even if some are invalid (default false)");
 
-const cardRef = z.string().min(1).describe("Card id from recallo_get_deck (internal id or the card's own id)");
+const cardRef = z.string().min(1).describe("Card id from drem_get_deck (internal id or the card's own id)");
 const READ = { readOnlyHint: true, openWorldHint: false };
 const EDIT = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const DELETE = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 
-const server = new McpServer({ name: "recallo", version: VERSION }, {
-  instructions: "Recallo is the user's offline flashcard app. Call recallo_get_format before writing cards, recallo_list_library to find existing decks, "
-    + "then recallo_create_deck or recallo_add_cards. Existing cards can be edited, rescheduled or deleted with recallo_update_cards, "
-    + "recallo_set_progress and recallo_delete_cards. Changes are queued in a local inbox and Recallo applies them automatically. "
+const server = new McpServer({ name: "drem", version: VERSION }, {
+  instructions: "DREM is the user's offline flashcard app. Call drem_get_format before writing cards, drem_list_library to find existing decks, "
+    + "then drem_create_deck or drem_add_cards. Existing cards can be edited, rescheduled or deleted with drem_update_cards, "
+    + "drem_set_progress and drem_delete_cards. Changes are queued in a local inbox and DREM applies them automatically. "
     + "Cards written by you are imported as they are, so keep the content correct.",
 });
 
@@ -51,19 +51,19 @@ function register(name, config, fn) {
   });
 }
 
-register("recallo_get_format", {
+register("drem_get_format", {
   title: "Deck format",
-  description: "Returns the authoring guide, card types, supported languages and the JSON schema of Recallo decks. Call before creating cards.",
+  description: "Returns the authoring guide, card types, supported languages and the JSON schema of DREM decks. Call before creating cards.",
   annotations: READ,
 }, () => tools.getFormat());
 
-register("recallo_list_library", {
+register("drem_list_library", {
   title: "List folders and decks",
   description: "Lists the user's folders and decks with card counts, due cards and phase distribution, plus imports still waiting in the inbox.",
   annotations: READ,
 }, () => tools.listLibrary());
 
-register("recallo_get_deck", {
+register("drem_get_deck", {
   title: "Show deck cards",
   description: "Lists the cards of one deck (id, type, question/term, answer, phase, due, correct/wrong counts). Use it to avoid duplicates "
     + "and to get card ids for changes. details: true adds all fields of each card (needed before editing).",
@@ -71,36 +71,36 @@ register("recallo_get_deck", {
   annotations: READ,
 }, (a) => tools.getDeck(a));
 
-register("recallo_get_weak_cards", {
+register("drem_get_weak_cards", {
   title: "Find weak cards",
   description: "Cards the user often gets wrong, most mistakes first. Useful for targeted practice cards or explanations.",
   inputSchema: { deck: deckRef.optional(), limit: z.number().int().min(1).max(500).optional() },
   annotations: READ,
 }, (a) => tools.weakCards(a));
 
-register("recallo_validate_deck", {
+register("drem_validate_deck", {
   title: "Validate a deck",
-  description: "Checks a recallo.deck file with the app's own import rules without saving anything. Returns invalid cards with reasons.",
+  description: "Checks a drem.deck file with the app's own import rules without saving anything. Returns invalid cards with reasons.",
   inputSchema: { file: deckFile },
   annotations: READ,
 }, (a) => tools.validateDeck(a));
 
-register("recallo_create_deck", {
+register("drem_create_deck", {
   title: "Create a deck",
-  description: "Queues a new deck for import into Recallo. If a deck with the same id (or name and language) exists, the cards are merged into it "
+  description: "Queues a new deck for import into DREM. If a deck with the same id (or name and language) exists, the cards are merged into it "
     + "and cards with known ids are updated while keeping progress. Optional folder path, e.g. [\"Russisch\", \"Grammatik\"].",
   inputSchema: { file: deckFile, folder: z.array(z.string().min(1)).max(8).optional(), skipInvalid },
   annotations: WRITE,
 }, (a) => tools.createDeck(a));
 
-register("recallo_add_cards", {
+register("drem_add_cards", {
   title: "Add cards to a deck",
   description: "Queues cards for an existing deck. Cards with an id that already exists in the deck update that card and keep its progress.",
   inputSchema: { deck: deckRef, cards, skipInvalid },
   annotations: WRITE,
 }, (a) => tools.addCards(a));
 
-register("recallo_set_progress", {
+register("drem_set_progress", {
   title: "Change learning progress",
   description: "Sets the phase (1-6) of cards, their due date (YYYY-MM-DD or \"today\"; null = never in phase 6), resets them to new (reset: true) "
     + "or pauses them (suspended). Setting a phase without due schedules the card as if it had just reached that phase. "
@@ -117,22 +117,22 @@ register("recallo_set_progress", {
   annotations: EDIT,
 }, (a) => tools.setProgress(a));
 
-register("recallo_update_cards", {
+register("drem_update_cards", {
   title: "Edit cards",
   description: "Changes fields of existing cards (e.g. fix a translation, add an example or explanation). Only the given fields change; "
-    + "learning progress is kept. Fields as in recallo_get_format; get the current ones with recallo_get_deck details: true.",
+    + "learning progress is kept. Fields as in drem_get_format; get the current ones with drem_get_deck details: true.",
   inputSchema: { cards: z.array(z.object({ card: cardRef, fields: z.record(z.string(), z.unknown()) })).min(1).max(2000) },
   annotations: EDIT,
 }, (a) => tools.updateCards(a));
 
-register("recallo_delete_cards", {
+register("drem_delete_cards", {
   title: "Delete cards",
-  description: "Deletes cards including their learning progress. Recallo makes a backup before applying it. Only use when the user asks to remove cards.",
+  description: "Deletes cards including their learning progress. DREM makes a backup before applying it. Only use when the user asks to remove cards.",
   inputSchema: { cards: z.array(cardRef).min(1).max(2000) },
   annotations: DELETE,
 }, (a) => tools.deleteCards(a));
 
-register("recallo_update_deck", {
+register("drem_update_deck", {
   title: "Rename or move a deck",
   description: "Renames a deck, changes its description or moves it into a folder path (missing folders are created; [] = top level).",
   inputSchema: { deck: deckRef, name: z.string().min(1).optional(), description: z.string().optional(), folder: z.array(z.string().min(1)).max(8).optional() },

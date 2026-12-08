@@ -1,4 +1,4 @@
-/* Recallo – based on Windows Fluent Design */
+/* DREM – based on Windows Fluent Design */
 :root {
   --bg: #f3f3f3;
   --surface: #ffffff;
@@ -358,7 +358,7 @@ textarea.input { resize: vertical; min-height: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* ---------- Recallo additions ---------- */
+/* ---------- DREM additions ---------- */
 .page.narrow-page { max-width: 880px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 12px; flex-wrap: wrap; }
 .section-head h2 { margin: 0; }

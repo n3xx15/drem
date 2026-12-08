@@ -3,12 +3,12 @@ import { describeError } from "../core/errors.js";
 import { migrate } from "../core/migrations.js";
 
 // Browser fallback keeps the UI usable outside Electron (development only).
-const api = window.recallo ?? {
-  loadLibrary: async () => ({ source: "none", data: JSON.parse(localStorage.getItem("recallo") || "null") }),
-  saveLibrary: async (d) => localStorage.setItem("recallo", JSON.stringify(d)),
+const api = window.drem ?? {
+  loadLibrary: async () => ({ source: "none", data: JSON.parse(localStorage.getItem("drem") || "null") }),
+  saveLibrary: async (d) => localStorage.setItem("drem", JSON.stringify(d)),
   openFile: async () => null,
   saveFile: async () => null,
-  info: async () => ({ name: "Recallo", version: "dev", dataFile: "localStorage", systemLanguages: [] }),
+  info: async () => ({ name: "DREM", version: "dev", dataFile: "localStorage", systemLanguages: [] }),
   openDataDir: async () => {},
 };
 

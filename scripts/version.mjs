@@ -55,7 +55,7 @@ const SECTIONS = [
 
 export function releaseNotes(version) {
   const commits = commitsSince(lastTag());
-  const lines = [`## Recallo ${version}`, ""];
+  const lines = [`## DREM ${version}`, ""];
   for (const [title, test] of SECTIONS) {
     const hits = commits.filter(test);
     if (!hits.length) continue;
@@ -63,7 +63,7 @@ export function releaseNotes(version) {
   }
   lines.push(
     "### Installation",
-    "Download `Recallo-Setup-" + version + ".exe` and run it. The installer is **not code-signed**, so Windows SmartScreen",
+    "Download `DREM-Setup-" + version + ".exe` and run it. The installer is **not code-signed**, so Windows SmartScreen",
     "or antivirus software may warn you. Verify the file with `SHA256SUMS.txt` before running it.",
     "",
     "_This software was generated with AI assistance. See the README for details._",

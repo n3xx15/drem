@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Recallo or the Claude connector does not work as expected
+description: Something in DREM or the Claude connector does not work as expected
 labels: [bug]
 body:
   - type: markdown
@@ -10,7 +10,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Recallo version
+      label: DREM version
       description: Settings → About, or the installer file name
       placeholder: "1.5.0"
     validations:

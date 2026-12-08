@@ -1,12 +1,12 @@
 # Security concept
 
-This document describes how Recallo protects its users and their data, which risks were considered and which controls are in place. It follows European regulation and widely used security practice. Recallo was written entirely by an AI and has not been reviewed line by line by a human (see README); this concept is part of making that work reviewable by others.
+This document describes how DREM protects its users and their data, which risks were considered and which controls are in place. It follows European regulation and widely used security practice. DREM was written entirely by an AI and has not been reviewed line by line by a human (see README); this concept is part of making that work reviewable by others.
 
 ## 1. Scope and principles
 
-Recallo is a single-user desktop application for Windows. It learns, stores and schedules flashcards **entirely on the local computer**.
+DREM is a single-user desktop application for Windows. It learns, stores and schedules flashcards **entirely on the local computer**.
 
-| Principle | What it means for Recallo |
+| Principle | What it means for DREM |
 |---|---|
 | **Local only / offline by design** | No server, no cloud sync, no account, no telemetry, no auto-update, no crash reporting. The application blocks all network requests. |
 | **Privacy by design and by default** (GDPR Art. 25) | Only learning content, progress and settings are stored. No personal data is collected, profiled or transmitted. |
@@ -19,7 +19,7 @@ Explicitly **out of scope** by design: online administration, user management, r
 
 ## 2. Assets and threat model
 
-**Assets:** the user's decks and learning progress (integrity and availability), the user's computer (no code execution through Recallo), the installer (authenticity).
+**Assets:** the user's decks and learning progress (integrity and availability), the user's computer (no code execution through DREM), the installer (authenticity).
 
 | # | Threat | Likely source | Main controls |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Explicitly **out of scope** by design: online administration, user management, r
 Implemented according to the [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security):
 
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`; DevTools disabled in packaged builds.
-- Content is served from a custom privileged scheme `app://recallo/` instead of `file://`. The protocol handler only serves files inside the application folder; path traversal is rejected (403), unknown files return 404.
+- Content is served from a custom privileged scheme `app://drem/` instead of `file://`. The protocol handler only serves files inside the application folder; path traversal is rejected (403), unknown files return 404.
 - Response headers: `Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` and `X-Content-Type-Options: nosniff`.
 - `window.open` and new windows are denied, navigation away from the app origin is prevented, `<webview>` is blocked, downloads are cancelled.
 - All permission requests (camera, notifications, geolocation, …) are denied.
@@ -54,7 +54,7 @@ The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `
 
 ### 3.3 IPC boundary
 
-The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`, `openInbox` and `inbox.list/finish/onChanged`). Every IPC handler verifies that the sender frame belongs to `app://recallo/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
+The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`, `openInbox` and `inbox.list/finish/onChanged`). Every IPC handler verifies that the sender frame belongs to `app://drem/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
 
 ### 3.4 Input handling
 
@@ -98,10 +98,10 @@ The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`
 
 ## 5. Standards and regulation
 
-| Framework | Relevance and how Recallo addresses it |
+| Framework | Relevance and how DREM addresses it |
 |---|---|
 | **GDPR** (Regulation (EU) 2016/679) | No personal data is processed by the developer; all data stays under the user's control on the local device. Principles of Art. 5 (minimisation, integrity), Art. 25 (privacy by design/default) and Art. 32 (security of processing) are applied to the local data. No third-country transfer, no processors. |
-| **Cyber Resilience Act** (Regulation (EU) 2024/2847) | Reporting obligations apply from 11 September 2026 and the main obligations from 11 December 2027 to products with digital elements placed on the EU market. Non-monetised free and open-source software is outside its scope; Recallo is a private, non-commercial project. Its essential requirements are nevertheless used as guidance: secure by default, minimal attack surface, data integrity, no known exploitable vulnerabilities at release (audit gate), SBOM, documented vulnerability handling. A legal assessment is required before any commercial distribution. |
+| **Cyber Resilience Act** (Regulation (EU) 2024/2847) | Reporting obligations apply from 11 September 2026 and the main obligations from 11 December 2027 to products with digital elements placed on the EU market. Non-monetised free and open-source software is outside its scope; DREM is a private, non-commercial project. Its essential requirements are nevertheless used as guidance: secure by default, minimal attack surface, data integrity, no known exploitable vulnerabilities at release (audit gate), SBOM, documented vulnerability handling. A legal assessment is required before any commercial distribution. |
 | **BSI** | Orientation on BSI IT-Grundschutz (module CON.8 *Software development*) and the BSI technical guideline on the secure software lifecycle (TR-03185). |
 | **ENISA** | ENISA good practices on secure software development and supply-chain security (SBOM, dependency management). |
 | **OWASP** | OWASP ASVS (input validation, output encoding, data protection, configuration) and the OWASP guidance for Electron applications. |

@@ -1,5 +1,5 @@
-; Recallo – Windows installer (NSIS)
-; Per-user installation (no admin rights) into %LOCALAPPDATA%\Programs\Recallo.
+; DREM – Windows installer (NSIS)
+; Per-user installation (no admin rights) into %LOCALAPPDATA%\Programs\DREM.
 ; User data lives separately in %APPDATA%\Lernsystem and is never touched by updates.
 ; Build: makensis -DVERSION=1.0.0 -DNUMERIC_VERSION=1.0.0 installer/installer.nsi
 
@@ -13,14 +13,14 @@ SetCompressorDictSize 64
 !ifndef NUMERIC_VERSION
   !define NUMERIC_VERSION "0.0.0"
 !endif
-!define APPNAME "Recallo"
-!define EXENAME "Recallo.exe"
-!define PUBLISHER "Recallo"
+!define APPNAME "DREM"
+!define EXENAME "DREM.exe"
+!define PUBLISHER "DREM"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPNAME}"
 !define SRCDIR "..\dist\win-unpacked"
 
 Name "${APPNAME}"
-OutFile "..\dist\Recallo-Setup-${VERSION}.exe"
+OutFile "..\dist\DREM-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APPNAME}"
 InstallDirRegKey HKCU "Software\${APPNAME}" "InstallDir"
 RequestExecutionLevel user
@@ -61,28 +61,32 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "${PUBLISHER}"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "German"
 
-LangString WelcomeTitle ${LANG_ENGLISH} "Welcome to Recallo"
-LangString WelcomeTitle ${LANG_GERMAN} "Willkommen bei Recallo"
-LangString WelcomeText ${LANG_ENGLISH} "This wizard installs Recallo on your computer.$\r$\n$\r$\nLearn with the six-phase system – vocabulary, grammar and any other topic. Recallo works completely offline; all data stays on this computer.$\r$\n$\r$\nNo administrator rights are required."
-LangString WelcomeText ${LANG_GERMAN} "Dieser Assistent installiert Recallo auf Ihrem Computer.$\r$\n$\r$\nLernen mit dem 6-Phasen-System – Vokabeln, Grammatik und beliebige Wissensthemen. Recallo arbeitet vollständig offline, alle Daten bleiben auf diesem Computer.$\r$\n$\r$\nFür die Installation sind keine Administratorrechte nötig."
-LangString RunNow ${LANG_ENGLISH} "Start Recallo now"
-LangString RunNow ${LANG_GERMAN} "Recallo jetzt starten"
-LangString SecMainName ${LANG_ENGLISH} "Recallo (required)"
-LangString SecMainName ${LANG_GERMAN} "Recallo (erforderlich)"
+LangString WelcomeTitle ${LANG_ENGLISH} "Welcome to DREM"
+LangString WelcomeTitle ${LANG_GERMAN} "Willkommen bei DREM"
+LangString WelcomeText ${LANG_ENGLISH} "This wizard installs DREM on your computer.$\r$\n$\r$\nLearn with the six-phase system – vocabulary, grammar and any other topic. DREM works completely offline; all data stays on this computer.$\r$\n$\r$\nNo administrator rights are required."
+LangString WelcomeText ${LANG_GERMAN} "Dieser Assistent installiert DREM auf Ihrem Computer.$\r$\n$\r$\nLernen mit dem 6-Phasen-System – Vokabeln, Grammatik und beliebige Wissensthemen. DREM arbeitet vollständig offline, alle Daten bleiben auf diesem Computer.$\r$\n$\r$\nFür die Installation sind keine Administratorrechte nötig."
+LangString RunNow ${LANG_ENGLISH} "Start DREM now"
+LangString RunNow ${LANG_GERMAN} "DREM jetzt starten"
+LangString SecMainName ${LANG_ENGLISH} "DREM (required)"
+LangString SecMainName ${LANG_GERMAN} "DREM (erforderlich)"
 LangString SecDesktopName ${LANG_ENGLISH} "Desktop shortcut"
 LangString SecDesktopName ${LANG_GERMAN} "Verknüpfung auf dem Desktop"
-LangString AppRunning ${LANG_ENGLISH} "Recallo is still running. Please close it and click OK."
-LangString AppRunning ${LANG_GERMAN} "Recallo ist noch geöffnet. Bitte schließen Sie es und klicken Sie dann auf OK."
+LangString AppRunning ${LANG_ENGLISH} "DREM is still running. Please close it and click OK."
+LangString AppRunning ${LANG_GERMAN} "DREM ist noch geöffnet. Bitte schließen Sie es und klicken Sie dann auf OK."
 LangString ShortcutExamples ${LANG_ENGLISH} "Example decks"
 LangString ShortcutExamples ${LANG_GERMAN} "Beispiel-Karteien"
-LangString ShortcutUninstall ${LANG_ENGLISH} "Uninstall Recallo"
-LangString ShortcutUninstall ${LANG_GERMAN} "Recallo deinstallieren"
-LangString DeleteData ${LANG_ENGLISH} "Also delete your decks and learning progress?$\r$\n$\r$\nChoose “No” if you want to reinstall Recallo later."
-LangString DeleteData ${LANG_GERMAN} "Sollen auch Ihre Karteien und der Lernstand gelöscht werden?$\r$\n$\r$\nWählen Sie „Nein“, wenn Sie Recallo später wieder installieren möchten."
+LangString ShortcutUninstall ${LANG_ENGLISH} "Uninstall DREM"
+LangString ShortcutUninstall ${LANG_GERMAN} "DREM deinstallieren"
+LangString DeleteData ${LANG_ENGLISH} "Also delete your decks and learning progress?$\r$\n$\r$\nChoose “No” if you want to reinstall DREM later."
+LangString DeleteData ${LANG_GERMAN} "Sollen auch Ihre Karteien und der Lernstand gelöscht werden?$\r$\n$\r$\nWählen Sie „Nein“, wenn Sie DREM später wieder installieren möchten."
 
 ; ------------------------------------------------------------------
 !macro CheckRunning
   FindWindow $0 "Chrome_WidgetWin_1" "${APPNAME}"
+  StrCmp $0 0 +3
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(AppRunning)"
+    Goto -3
+  FindWindow $0 "Chrome_WidgetWin_1" "Recallo"
   StrCmp $0 0 +3
     MessageBox MB_OK|MB_ICONEXCLAMATION "$(AppRunning)"
     Goto -3
@@ -94,6 +98,20 @@ FunctionEnd
 
 Section "$(SecMainName)" SecMain
   SectionIn RO
+
+  ; Until 2.0 the app was called Recallo. Remove that installation silently; user data in %APPDATA%\Lernsystem stays.
+  ReadRegStr $1 HKCU "Software\Recallo" "InstallDir"
+  StrCmp $1 "" recalloLinks
+  IfFileExists "$1\Uninstall.exe" 0 recalloLinks
+    ExecWait '"$1\Uninstall.exe" /S _?=$1'
+    Delete "$1\Uninstall.exe"
+    RMDir "$1"
+  recalloLinks:
+  Delete "$DESKTOP\Recallo.lnk"
+  RMDir /r "$SMPROGRAMS\Recallo"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Recallo"
+  DeleteRegKey HKCU "Software\Recallo"
+
   SetOutPath "$INSTDIR"
   ; alte Programmdateien entfernen (Daten liegen getrennt in %APPDATA% und bleiben erhalten)
   RMDir /r "$INSTDIR\resources"
