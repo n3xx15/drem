@@ -262,4 +262,4 @@ Details: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Status and license
 
-Private project. All rights reserved unless a license file is added.
+[MIT License](LICENSE). Use it, fork it, rebuild it – no warranty, see the license text. Bundled third-party components keep their own licenses (Electron: MIT; the Claude connector lists its bundled packages in `THIRD_PARTY_LICENSES.txt`).

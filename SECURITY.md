@@ -109,7 +109,7 @@ The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`
 
 ## 6. Reporting a vulnerability
 
-Please report security issues **privately**: contact the repository owner directly, or – once the repository is public – use GitHub's private vulnerability reporting (*Security → Report a vulnerability*). Do not open public issues for security problems.
+Please report security issues **privately** via GitHub's private vulnerability reporting (*Security → Report a vulnerability* in this repository). Do not open public issues for security problems.
 
 Include affected version, steps to reproduce and impact. Target response times: acknowledgement within 7 days, assessment within 14 days, fix or mitigation for high-severity issues in the next release. Fixed vulnerabilities are listed in the release notes under *Security*.
 

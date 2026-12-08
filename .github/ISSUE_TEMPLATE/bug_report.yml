@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in Recallo or the Claude connector does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please do **not** attach your library or decks with personal content.
+        Security problems belong in a [private vulnerability report](../security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: Recallo version
+      description: Settings → About, or the installer file name
+      placeholder: "1.5.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Affected part
+      options: [App, Claude connector, Installer, Documentation]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open …\n2. Click …"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or error messages
