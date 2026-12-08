@@ -2,6 +2,8 @@ import { compact, required, str, strList } from "./fields.js";
 import { cardError } from "../errors.js";
 import { givenChoice } from "./exercises.js";
 import { normalize } from "../text.js";
+import { containsScriptOf } from "../languages/index.js";
+import { speechFor, withSpeech } from "../speech.js";
 
 /** Validates options/answer pairs; shared with concept exercises. */
 export function parseChoice(raw, type = "choice") {
@@ -23,6 +25,13 @@ export function parseChoice(raw, type = "choice") {
 
 export const answersOf = (c) => (Array.isArray(c.answer) ? c.answer : [c.answer]);
 
+/** Reads the correct answer(s) if they are in a language the deck speaks. */
+export function choiceSpeech(answers, ctx) {
+  const text = answers.join("; ");
+  const lang = ctx.isLanguageDeck && containsScriptOf(ctx.langs.target, text) ? ctx.langs.target : ctx.langs.content;
+  return speechFor(text, lang, ctx);
+}
+
 export default {
   type: "choice",
 
@@ -32,11 +41,12 @@ export default {
   subtitle: (c) => answersOf(c).join(", "),
   searchText: (c) => [c.question, ...c.options, c.explanation].join(" "),
 
-  buildExercise({ card, rng, langs }) {
+  buildExercise(ctx) {
+    const { card, rng, langs } = ctx;
     const c = card.content;
-    return givenChoice({
+    return withSpeech(givenChoice({
       prompt: { kind: "question", text: c.question },
       options: c.options, answers: answersOf(c), lang: langs.content, rng, keepOrder: c.keepOrder,
-    });
+    }), choiceSpeech(answersOf(c), ctx));
   },
 };

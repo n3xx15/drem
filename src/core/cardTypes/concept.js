@@ -1,6 +1,7 @@
 import { compact, examples, str } from "./fields.js";
 import { CardError, cardError } from "../errors.js";
-import { answersOf, parseChoice } from "./choice.js";
+import { answersOf, choiceSpeech, parseChoice } from "./choice.js";
+import { withSpeech } from "../speech.js";
 import { parseText, textExercise } from "./text.js";
 import { clozeExercise, parseCloze } from "./cloze.js";
 import { givenChoice, scaffoldFor, selfCheck, write } from "./exercises.js";
@@ -21,6 +22,10 @@ function parseExercise(raw, i) {
 }
 
 function choiceExercise(ex, ctx) {
+  return withSpeech(choiceTask(ex, ctx), choiceSpeech(answersOf(ex), ctx));
+}
+
+function choiceTask(ex, ctx) {
   const answers = answersOf(ex);
   const prompt = { kind: "question", text: ex.question };
   const single = answers.length === 1 ? answers[0] : null;

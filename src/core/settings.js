@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     showSeconds: 3,
     autoAdvance: true,
   },
+  speech: { enabled: true, autoPlay: true, rate: 0.9, voices: {} },
   scaffold: "mixed",               // mixed | letters | hint | off – help in the first writing phases
   scaffoldUntilPhase: 3,
   choiceDirection: "mixed",        // mixed | toTarget | toNative
