@@ -1,6 +1,7 @@
 import { compact, required, str, strList } from "./fields.js";
 import { scaffoldFor, selfCheck, singleChoice, write } from "./exercises.js";
 import { containsScriptOf } from "../languages/index.js";
+import { speechFor, withSpeech } from "../speech.js";
 
 const LONG_ANSWER = 60;
 
@@ -17,9 +18,13 @@ export function parseText(raw, type = "text") {
 
 /** Exercise for a question/answer pair; used by text cards and concept exercises. */
 export function textExercise(c, ctx, candidates) {
+  const lang = ctx.isLanguageDeck && containsScriptOf(ctx.langs.target, c.answer) ? ctx.langs.target : ctx.langs.content;
+  return withSpeech(textTask(c, ctx, candidates, lang), speechFor(c.answer, lang, ctx));
+}
+
+function textTask(c, ctx, candidates, lang) {
   const { rng, langs } = ctx;
   const prompt = { kind: "question", text: c.question };
-  const lang = ctx.isLanguageDeck && containsScriptOf(langs.target, c.answer) ? langs.target : langs.content;
   const self = c.grading === "self" || (c.grading !== "typed" && c.answer.length > LONG_ANSWER);
 
   if (ctx.choicePhase) {

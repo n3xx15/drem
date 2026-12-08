@@ -292,3 +292,25 @@ test("change files apply all operations or none", async () => {
   assert.throws(() => applyChanges(lib, [{ op: "updateCard", card: a.id, fields: { translation: "" } }]), (e) => e.code === "required");
   assert.throws(() => readChanges({ format: "drem.changes", version: 1, operations: [] }), (e) => e.code === "noOperations");
 });
+
+test("speech: target language only, stress marks removed, cloze read as full sentence", async () => {
+  const { speakable, speechFor } = await import("../src/core/speech.js");
+  const { buildExercise } = await import("../src/core/study/session.js");
+  const { createDeck, createCard, emptyLibrary } = await import("../src/core/library.js");
+  assert.equal(speakable("вода́; вода́ми", "ru"), "вода, водами");
+  assert.equal(speakable("él está", "es"), "él está");
+  assert.equal(speakable("Я {{рад}} тебя́ ви́деть.", "ru"), "Я рад тебя видеть.");
+  const langCtx = { isLanguageDeck: true, langs: { target: "ru", native: "de", content: "de" } };
+  assert.equal(speechFor("Wasser", "de", langCtx), undefined);
+  assert.deepEqual(speechFor("вода", "ru", langCtx), { text: "вода", lang: "ru" });
+  assert.deepEqual(speechFor("Port 443", "de", { isLanguageDeck: false, langs: { target: "en", native: "en", content: "en" } }), { text: "Port 443", lang: "en" });
+
+  const lib = emptyLibrary();
+  const deck = createDeck({ name: "Ru", kind: "language", language: { target: "ru", native: "de" } });
+  lib.decks.push(deck);
+  const vocab = createCard(deck.id, "vocab", { term: "вода́", translation: "Wasser" }, {}, "2026-12-08");
+  const cloze = createCard(deck.id, "cloze", { text: "Я {{рад}} тебя́ ви́деть.", translation: "Ich freue mich." }, {}, "2026-12-08");
+  lib.cards.push(vocab, cloze);
+  assert.deepEqual(buildExercise(lib, vocab, { rng: () => 0.1 }).speech, { text: "вода́", lang: "ru" });
+  assert.deepEqual(buildExercise(lib, cloze, { rng: () => 0.1 }).speech, { text: "Я рад тебя́ ви́деть.", lang: "ru" });
+});

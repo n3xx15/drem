@@ -4,6 +4,8 @@ import { shuffle } from "../../core/random.js";
 import { buildExercise, checkResponse, dueCards, needsSpelling, recordResult } from "../../core/study/session.js";
 import { compareCopy, normalize } from "../../core/text.js";
 import { conceptHtml, detailHtml } from "../cardViews.js";
+import { deckSpeechLang } from "../../core/speech.js";
+import { speak, speakButton, stopSpeech } from "../speech.js";
 import { attachPhysicalMapping, createKeyboard, insertText } from "../components/keyboard.js";
 import { toast } from "../components/overlay.js";
 import { $, esc, icon, phaseChip } from "../dom.js";
@@ -30,6 +32,7 @@ export function startStudy({ scope, practice = false, cards = null }) {
 }
 
 function next() {
+  stopSpeech();
   clearTimer();
   const s = store.session;
   const item = s.queue.shift();
@@ -46,6 +49,7 @@ function next() {
 }
 
 export function endStudy() {
+  stopSpeech();
   clearTimer();
   const back = store.session?.returnTo ?? { name: "home" };
   store.session = null;
@@ -102,9 +106,9 @@ function finishSpelling() {
 
 // ---------------------------------------------------------------- rendering
 
-function promptHtml(p) {
+function promptHtml(p, targetLang) {
   if (p.kind === "term") {
-    return `<div class="q-lang">${esc(languageLabel(p.lang))}</div><div class="q-term" lang="${esc(p.lang)}">${esc(p.text)}</div>
+    return `<div class="q-lang">${esc(languageLabel(p.lang))}</div><div class="q-term" lang="${esc(p.lang)}">${esc(p.text)}${p.lang === targetLang ? speakButton(p.text, p.lang) : ""}</div>
       ${p.reading ? `<div class="q-reading">[${esc(p.reading)}]</div>` : ""}`;
   }
   if (p.kind === "cloze") {
@@ -133,7 +137,21 @@ function feedbackHtml(c) {
   const correctText = ex.mode === "choice" ? ex.correct.map((i) => ex.options[i]).join(" · ") : ex.answer;
   return `<div class="feedback ${c.verdict ? "ok" : "bad"}"><div class="fi">${icon(c.verdict ? "check" : "close")}</div><div>
     <div class="ft">${t(c.verdict ? "study.correct" : "study.wrong")}</div>
-    ${!c.verdict || ex.mode === "write" ? `<div class="fs">${esc(correctText)}</div>` : ""}</div></div>`;
+    ${!c.verdict || ex.mode === "write" ? `<div class="fs">${esc(correctText)}</div>` : ""}</div>
+    ${ex.speech ? speakButton(ex.speech.text, ex.speech.lang, "feedback-speak") : ""}</div>`;
+}
+
+/** Reads the solution once when it is revealed (re-renders do not repeat it). */
+function autoSpeak(c) {
+  if (c.stage !== "answered" || c.spoken || !c.exercise.speech || !store.library.settings.speech.autoPlay) return;
+  c.spoken = true;
+  speak(c.exercise.speech.text, c.exercise.speech.lang);
+}
+
+function speakCurrent(c) {
+  const ex = c.exercise;
+  if (c.stage === "answered" && ex.speech) return speak(ex.speech.text, ex.speech.lang);
+  if (ex.prompt.kind === "term") speak(ex.prompt.text, ex.prompt.lang);
 }
 
 function physicalHint(lang) {
@@ -203,13 +221,14 @@ export function renderStudy(main) {
     ${c.isRepeat ? `<span class="chip">${t("study.repeat")}</span>` : ""}</div>`;
 
   if (c.stage === "intro") {
-    box.innerHTML = `${meta}<div class="intro-label">${t("study.introLabel")}</div>${conceptHtml(card.content)}
+    box.innerHTML = `${meta}<div class="intro-label">${t("study.introLabel")}</div>${conceptHtml(card.content, { lang: deckSpeechLang(deck) })}
       <div class="study-actions"><button class="btn primary lg" data-act="intro">${t("study.introContinue")} <span class="kbd">Enter</span></button></div>`;
     $("[data-act=intro]", box).onclick = () => { c.stage = "ask"; store.emit(); };
     return;
   }
 
-  let html = meta + promptHtml(ex.prompt) + `<div class="q-instruction">${esc(instruction(ex))}</div>`;
+  const targetLang = deck.kind === "language" ? deck.language.target : null;
+  let html = meta + promptHtml(ex.prompt, targetLang) + `<div class="q-instruction">${esc(instruction(ex))}</div>`;
   if (ex.mode === "choice") {
     html += `<div class="options ${ex.multi ? "multi" : ""}">${ex.options.map((o, i) => {
       let cls = c.selected.has(i) ? "selected" : "";
@@ -228,8 +247,8 @@ export function renderStudy(main) {
   }
   if (c.stage === "answered") {
     html += feedbackHtml(c);
-    if (ex.mode === "self") html += `<div class="self-answer">${esc(ex.answer)}</div>`;
-    html += `<div class="detail-wrap">${detailHtml(card)}</div>`;
+    if (ex.mode === "self") html += `<div class="self-answer">${esc(ex.answer)}${ex.speech ? speakButton(ex.speech.text, ex.speech.lang, "small") : ""}</div>`;
+    html += `<div class="detail-wrap">${detailHtml(card, deckSpeechLang(deck))}</div>`;
     if (c.spelling) html += spellingHtml(c.spelling);
   }
 
@@ -249,6 +268,7 @@ export function renderStudy(main) {
   html += `</div>`;
   box.innerHTML = html;
   bindCard(box, c, deck);
+  autoSpeak(c);
 }
 
 function keyboardFor(lang, deck) {
@@ -459,6 +479,7 @@ export function studyKeydown(e) {
   const c = s.cur;
   if (!c) return;
   const ex = c.exercise;
+  if (e.ctrlKey && e.code === "Space") { e.preventDefault(); speakCurrent(c); return; }
   if (e.key === "Enter") {
     if (e.target.tagName === "BUTTON" && !["next", "spell-write", "spell-check", undefined].includes(e.target.dataset.act)) return;
     e.preventDefault();

@@ -2,6 +2,7 @@ import { compact, required, str, strList } from "./fields.js";
 import { cardError } from "../errors.js";
 import { scaffoldFor, singleChoice, write } from "./exercises.js";
 import { containsScriptOf } from "../languages/index.js";
+import { speechFor, withSpeech } from "../speech.js";
 
 const GAP = /\{\{([^{}]+)\}\}/g;
 
@@ -25,6 +26,11 @@ export const filled = (text) => text.replace(GAP, (_, g) => g);
 
 /** Exercise for a gap text; used by cloze cards and concept exercises. */
 export function clozeExercise(c, ctx, candidates) {
+  const sentenceLang = ctx.isLanguageDeck ? ctx.langs.target : ctx.langs.content;
+  return withSpeech(clozeTask(c, ctx, candidates), speechFor(filled(c.text), sentenceLang, ctx));
+}
+
+function clozeTask(c, ctx, candidates) {
   const { rng, langs } = ctx;
   const answer = gapAnswer(c.text);
   const lang = ctx.isLanguageDeck && containsScriptOf(langs.target, answer) ? langs.target : langs.content;

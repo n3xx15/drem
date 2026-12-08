@@ -196,6 +196,15 @@ export default {
     restoreTitle: "Sicherung wiederherstellen?", restoreText: "Alle aktuellen Daten werden durch die Sicherung ersetzt.",
     restoreConfirm: "Wiederherstellen", restoreDone: "Sicherung wiederhergestellt.", version: "Version",
   },
+  speech: {
+    title: "Sprachausgabe", play: "Vorlesen ({language}) – Strg+Leertaste", test: "Probe",
+    enabled: "Sprachausgabe", enabledHint: "Liest Wörter und Sätze mit den auf diesem Computer installierten Stimmen vor. Es wird nichts ins Internet gesendet.",
+    autoPlay: "Lösung automatisch vorlesen", autoPlayHint: "Nach dem Antworten wird die Lösung einmal vorgelesen, bei Lückentexten der ganze Satz.",
+    rate: "Sprechtempo", rateSlow: "Langsam", rateCalm: "Etwas langsamer", rateNormal: "Normal",
+    noVoice: "Keine Stimme installiert",
+    installHint: "Windows: Einstellungen → Zeit und Sprache → Sprache und Region → {language} hinzufügen und dabei „Sprachausgabe“ (Text-to-Speech) auswählen. Danach DREM neu starten.",
+    unsupported: "Sprachausgabe ist auf diesem System nicht verfügbar.",
+  },
   inbox: {
     changed: "Eingang: {summary}",
     progress: { one: "Lernstand von {count} Karte geändert", other: "Lernstand von {count} Karten geändert" },

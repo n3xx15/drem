@@ -26,7 +26,7 @@ Explicitly **out of scope** by design: online administration, user management, r
 | T1 | Malicious deck file injects script/HTML (XSS) | Shared or AI-generated files | Escaping of all content, strict CSP without inline scripts, no `eval` |
 | T2 | Deck file crashes or freezes the app, or overwrites data | Malformed/huge files | Size limit (20 MB), schema validation per card, errors reported not thrown, import never deletes cards |
 | T3 | Renderer compromise escalates to the system | Any bug in UI code | Sandbox, context isolation, no Node.js in renderer, narrow preload API, IPC sender validation |
-| T4 | Data exfiltration or tracking | Malicious code, third-party content | All network requests cancelled, no remote resources, permissions denied |
+| T4 | Data exfiltration or tracking | Malicious code, third-party content | All network requests cancelled, no remote resources, permissions denied; speech output uses only voices with `localService` (an online voice would send card text to a provider) |
 | T5 | Data loss or corruption | Crash during write, disk issues, faulty migration | Atomic writes with fsync, quarantine of damaged files, daily backups, pre-migration backups, no silent downgrade |
 | T6 | Compromised dependency or build pipeline | Supply chain | Zero runtime dependencies, lockfile + `npm ci`, `npm audit` in CI, Dependabot, SBOM, least-privilege workflows |
 | T7 | Tampered installer | Download from elsewhere | Releases only from this repository, SHA-256 checksums, SBOM |

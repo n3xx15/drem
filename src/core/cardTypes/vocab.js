@@ -1,6 +1,7 @@
 import { compact, examples, required, str, strList } from "./fields.js";
 import { scaffoldFor, singleChoice, write } from "./exercises.js";
 import { pick } from "../random.js";
+import { speechFor, withSpeech } from "../speech.js";
 
 const direction = (setting, rng) => (setting === "mixed" ? pick(["toTarget", "toNative"], rng) : setting);
 
@@ -24,6 +25,9 @@ export default {
   searchText: (c) => [c.term, c.reading, c.translation, c.explanation].join(" "),
 
   buildExercise(ctx) {
+    return withSpeech(this.exercise(ctx), speechFor(ctx.card.content.term, ctx.langs.target, ctx));
+  },
+  exercise(ctx) {
     const { card, settings, rng, langs } = ctx;
     const c = card.content;
     const termPrompt = { kind: "term", text: c.term, reading: c.reading, lang: langs.target };

@@ -6,6 +6,9 @@ import { decodeText } from "../../core/io/encoding.js";
 import { describeError } from "../../core/errors.js";
 import { today } from "../../core/dates.js";
 import { isFormat } from "../../core/app.js";
+import { deckSpeechLang } from "../../core/speech.js";
+import { getLanguage } from "../../core/languages/index.js";
+import { speak, voiceFor, voicesFor } from "../speech.js";
 import { createKeyboard } from "../components/keyboard.js";
 import { confirmDialog, toast } from "../components/overlay.js";
 import { $, esc, icon, on } from "../dom.js";
@@ -21,6 +24,27 @@ const toggle = (key, value, label, desc = "") => `<label class="set-row switch">
   <input type="checkbox" data-set="${key}" ${value ? "checked" : ""}></label>`;
 
 const row = (label, desc, control) => `<div class="set-row"><div class="sl">${esc(label)}${desc ? `<div class="d">${esc(desc)}</div>` : ""}</div>${control}</div>`;
+
+/** Languages the library actually uses, each with its installed voices or a hint how to add one. */
+function speechSection(st) {
+  const langs = [...new Set(store.library.decks.map(deckSpeechLang))].filter(Boolean)
+    .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b), locale()));
+  const supported = Boolean(globalThis.speechSynthesis);
+  const voiceRows = langs.map((lang) => {
+    const list = voicesFor(lang);
+    const control = list.length
+      ? `<div class="voice-pick"><select class="input" data-voice="${lang}">${list.map((v) => `<option value="${esc(v.name)}" ${voiceFor(lang)?.name === v.name ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
+        <button class="btn" data-speak-test="${lang}">${icon("speaker")}${t("speech.test")}</button></div>`
+      : `<span class="muted small">${esc(t("speech.noVoice"))}</span>`;
+    return row(languageLabel(lang), list.length ? "" : t("speech.installHint", { language: languageLabel(lang) }), control);
+  }).join("");
+  return `<section class="card settings-section"><h2>${t("speech.title")}</h2>
+      ${toggle("speech.enabled", st.speech.enabled, t("speech.enabled"), t("speech.enabledHint"))}
+      ${toggle("speech.autoPlay", st.speech.autoPlay, t("speech.autoPlay"), t("speech.autoPlayHint"))}
+      ${row(t("speech.rate"), "", select("speech.rate", [[0.7, t("speech.rateSlow")], [0.9, t("speech.rateCalm")], [1, t("speech.rateNormal")]], st.speech.rate))}
+      ${supported ? voiceRows : row(t("speech.unsupported"), "", "")}
+    </section>`;
+}
 
 function setPath(obj, path, value) {
   const keys = path.split(".");
@@ -67,6 +91,8 @@ export function renderSettings(main) {
       ${toggle("matching.ignoreMarks", st.matching.ignoreMarks, t("settings.ignoreMarks"), t("settings.ignoreMarksHint"))}
       ${toggle("matching.ignoreCase", st.matching.ignoreCase, t("settings.ignoreCase"))}
     </section>
+
+    ${speechSection(st)}
 
     <section class="card settings-section"><h2>${t("settings.keyboard")}</h2>
       ${row(t("settings.hostKeyboard"), t("settings.hostKeyboardHint"), select("keyboard.host", hostOptions, st.keyboard.host))}
@@ -118,11 +144,16 @@ export function renderSettings(main) {
     let value = el.type === "checkbox" ? el.checked : el.value;
     if ("number" in el.dataset) value = Math.max(0, Number.parseInt(value, 10) || 0);
     if (key === "spelling.showSeconds") { value = Math.min(10, Math.max(1, value || 3)); el.value = value; }
-    if (key === "choiceUntilPhase" || key === "scaffoldUntilPhase") value = Number(value);
+    if (key === "choiceUntilPhase" || key === "scaffoldUntilPhase" || key === "speech.rate") value = Number(value);
     setPath(st, key, value);
     if (key === "uiLanguage") return store.commit();
     store.save();
     if (key === "keyboard.host") preview();
+  });
+  on(main, "[data-voice]", "change", (_e, el) => { st.speech.voices[el.dataset.voice] = el.value; store.save(); });
+  on(main, "[data-speak-test]", "click", (_e, b) => {
+    const lang = b.dataset.speakTest;
+    speak(getLanguage(lang)?.nativeName ?? languageLabel(lang), lang);
   });
   on(main, "[data-layout]", "change", (_e, el) => { st.keyboard.layouts[el.dataset.layout] = el.value; store.save(); preview(); });
   on(main, "[data-interval]", "change", (_e, el) => {

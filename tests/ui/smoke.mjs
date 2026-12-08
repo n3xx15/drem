@@ -60,7 +60,22 @@ async function step(name, code) {
 }
 
 await send("Runtime.enable");
-await sleep(1500);
+// Simulated system voices: one local Russian, one online Russian (must be ignored), one local German.
+await send("Page.enable");
+await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+  const voices = [
+    { name: "Local Irina", lang: "ru-RU", localService: true, default: false },
+    { name: "Online Russian", lang: "ru-RU", localService: false, default: false },
+    { name: "Local Katja", lang: "de-DE", localService: true, default: true },
+  ];
+  window.__spoken = [];
+  Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+    getVoices: () => voices, speak: (u) => window.__spoken.push({ text: u.text, voice: u.voice?.name, rate: u.rate }),
+    cancel() {}, addEventListener() {}, removeEventListener() {},
+  } });
+  window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };` });
+await send("Page.reload");
+await sleep(2500);
 
 const menuItem = (i) => `[...document.querySelectorAll('.menu button')][${i}].click()`;
 const closeModal = `document.querySelector('.modal-foot .btn')?.click();`;
@@ -119,6 +134,11 @@ const answerCard = `
   document.querySelector('[data-act=next]:not([disabled]), [data-act=yes]')?.click();`;
 
 for (let i = 0; i < 12; i++) await step(`study (recall): card ${i + 1}`, answerCard);
+await step("speech: solutions read aloud with the local voice only", `
+  const spoken = window.__spoken;
+  if (!spoken.length) throw new Error('nothing was spoken');
+  if (spoken.some((s) => s.voice === 'Online Russian')) throw new Error('online voice used');
+  if (spoken.some((s) => /[\u0300\u0301]/.test(s.text))) throw new Error('stress marks not removed: ' + spoken[0].text);`);
 await step("study: quit", `document.querySelector('[data-act="quit"]').click()`);
 await step("layout: stat tiles contain their text", `document.querySelector('[data-nav="home"]').click();
   const tiles = [...document.querySelectorAll('.tiles .tile')];
@@ -183,6 +203,12 @@ writeFileSync(join(inboxDir, "20261207-120004-bad-eeeeee.json"), JSON.stringify(
 await waitFor("inbox: invalid changes rejected as a whole", () => readdirSync(join(inboxDir, "failed")).length === 2
   && libraryCards(smokeDeck.id).find((x) => x.id === smokeCard.id).progress.phase === 4);
 await step("inbox: deck visible in the sidebar", `if (![...document.querySelectorAll('#sidebar [data-deck]')].some((b) => b.textContent.includes('Inbox Smoke'))) throw new Error('missing');`);
+await step("settings: speech voices list local voices only", `document.querySelector('[data-nav="settings"]').click();
+  const opts = [...document.querySelectorAll('select[data-voice="ru"] option')].map((o) => o.value);
+  if (opts.join() !== 'Local Irina') throw new Error('voices: ' + opts.join());
+  window.__spoken.length = 0;
+  document.querySelector('[data-speak-test="ru"]').click();
+  if (window.__spoken[0]?.text !== 'Русский') throw new Error('test phrase not spoken');`);
 await step("settings: open inbox row", `document.querySelector('[data-nav="settings"]').click(); if (!document.querySelector('[data-act="inbox"]')) throw new Error('missing');`);
 
 ws.close();
