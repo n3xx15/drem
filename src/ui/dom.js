@@ -21,6 +21,12 @@ export function on(root, selector, event, handler) {
   });
 }
 
+export function formatBytes(n) {
+  if (n < 1024 ** 2) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  if (n < 1024 ** 3) return `${Math.round(n / 1024 ** 2)} MB`;
+  return `${(n / 1024 ** 3).toFixed(1)} GB`;
+}
+
 export function formatDue(iso) {
   if (iso == null) return t("due.learned");
   const d = daysBetween(today(), iso);

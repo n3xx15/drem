@@ -8,7 +8,7 @@ DREM is a single-user desktop application for Windows. It learns, stores and sch
 
 | Principle | What it means for DREM |
 |---|---|
-| **Local only / offline by design** | No server, no cloud sync, no account, no telemetry, no auto-update, no crash reporting. The application blocks all network requests. |
+| **Local only / offline by design** | No server, no cloud sync, no account, no telemetry, no auto-update, no crash reporting. The interface blocks all network requests; the only outgoing connection is the optional neural-voice download, started and confirmed by the user (§3.7). |
 | **Privacy by design and by default** (GDPR Art. 25) | Only learning content, progress and settings are stored. No personal data is collected, profiled or transmitted. |
 | **Data minimisation** (GDPR Art. 5(1)(c)) | Files contain what the user creates or imports, nothing else. Exports for sharing omit learning progress by default. |
 | **Least privilege** | Sandboxed renderer without Node.js access, no OS permissions, per-user installation without administrator rights, minimal CI token permissions. |
@@ -50,11 +50,11 @@ Implemented according to the [Electron security checklist](https://www.electronj
 
 ### 3.2 Network isolation
 
-The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `ftp://` request. The CSP additionally limits `connect-src` to the app itself. There is no update check; updates are installed manually from GitHub releases.
+The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `ftp://` request. The CSP additionally limits `connect-src` to the app itself. There is no update check; updates are installed manually from GitHub releases. The main process makes outgoing requests only for the optional neural-voice download (§3.7).
 
 ### 3.3 IPC boundary
 
-The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`, `openInbox` and `inbox.list/finish/onChanged`). Every IPC handler verifies that the sender frame belongs to `app://drem/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
+The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`, `saveFile`, `info`, `openDataDir`, `openInbox`, `inbox.list/finish/onChanged` and `speech.status/install/uninstall/synthesize/onProgress`). Every IPC handler verifies that the sender frame belongs to `app://drem/`. File access is only possible through native open/save dialogs chosen by the user; the renderer never receives file system paths it can write to on its own. Saved library data is checked for the expected schema version before writing.
 
 ### 3.4 Input handling
 
@@ -81,6 +81,14 @@ The preload script exposes a small API (`loadLibrary`, `saveLibrary`, `openFile`
 - **Data flow to Anthropic:** tool results (deck names, cards, learning statistics) become part of the Claude conversation and are processed by Anthropic under its terms. This is documented for users (README, docs/CLAUDE_CONNECTOR.md); the app itself remains offline.
 - **Supply chain:** the connector bundles the MCP TypeScript SDK and its validation libraries into one file with esbuild; their licenses are shipped in `THIRD_PARTY_LICENSES.txt`. The build starts the bundle and checks its tool list before packaging; a stdio round trip runs in the unit tests.
 
+
+### 3.7 Neural voices (optional download)
+
+- **Off until the user acts:** nothing is downloaded until the user clicks *Install* and confirms a dialog naming every host, the size and the model licence. There is no background or automatic download, and no update check afterwards.
+- **Hosts:** files.pythonhosted.org (uv package manager, pinned version and SHA-256), github.com (Python build used by uv), pypi.org and download.pytorch.org (PyTorch CPU, NumPy), models.silero.ai (models). The app's own downloader only follows HTTPS redirects within files.pythonhosted.org and *.silero.ai. No user data is sent; the hosts see the IP address and a standard user agent (GDPR: legitimate interest of providing the requested function; mentioned in the privacy notes).
+- **Isolation:** the downloads run in the main process (Node), not in the renderer, whose network block stays in place. Everything is installed into `%LOCALAPPDATA%\DREM\speech` (per user, no admin rights, nothing in PATH or the registry). The speech helper is started with a reduced environment, talks JSON lines over stdin/stdout, opens no port, and writes only into its cache folder.
+- **Renderer boundary:** `speech:synthesize` accepts only text (≤ 600 characters), a supported language and a speaker name matching `^[a-z0-9_]{1,40}$`; the renderer receives WAV bytes and plays them as a `blob:` URL (`media-src blob:` in the CSP).
+- **Residual risk:** model files are PyTorch packages (pickle-based) and are trusted as published by Silero over HTTPS; they have no published checksums. Python packages come from PyPI/PyTorch over HTTPS without hash pinning. A compromised upstream could execute code with user rights. Accepted for an opt-in feature; removal is one click.
 ## 4. Secure development and supply chain
 
 | Control | Implementation |

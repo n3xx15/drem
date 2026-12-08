@@ -1,44 +1,92 @@
-// Text-to-speech with the voices installed on the computer. Only local voices are used:
-// a voice that sends text to an online service would break the offline promise.
+// Text-to-speech. Two engines, chosen per language:
+// - "silero": neural voices installed on request and run locally by the main process (electron/speech)
+// - "system": voices installed in Windows; only local ones, an online voice would send text away
 import { speakable } from "../core/speech.js";
 import { esc, icon } from "./dom.js";
 import { languageLabel, t } from "./i18n.js";
 
 const synth = globalThis.speechSynthesis ?? null;
-let voices = [];
+let systemVoices = [];
+let settings = () => null;
+let changed = () => {};
+let api = null;
+let silero = { state: "missing" };
+let audio = null;
+let playToken = 0;
 
 const baseLang = (tag) => String(tag ?? "").toLowerCase().split(/[-_]/)[0];
-let settings = () => null;
-let onVoices = () => {};
 
-function loadVoices() {
-  voices = (synth?.getVoices() ?? []).filter((v) => v.localService);
+function loadSystemVoices() {
+  systemVoices = (synth?.getVoices() ?? []).filter((v) => v.localService);
 }
 
-/** Voices arrive asynchronously in Chromium; `voicesChanged` re-renders once they are known. */
-export function startSpeech({ getSettings, voicesChanged }) {
+/** Voices arrive asynchronously; `voicesChanged` re-renders once they (or the Silero status) are known. */
+export function startSpeech({ getSettings, voicesChanged, speechApi }) {
   settings = getSettings;
-  onVoices = voicesChanged;
-  if (!synth) return;
-  loadVoices();
-  synth.addEventListener("voiceschanged", () => { loadVoices(); onVoices(); });
+  changed = voicesChanged;
+  api = speechApi ?? null;
+  if (synth) {
+    loadSystemVoices();
+    synth.addEventListener("voiceschanged", () => { loadSystemVoices(); changed(); });
+  }
+  refreshSilero();
 }
 
-export const voicesFor = (lang) => voices.filter((v) => baseLang(v.lang) === lang);
-
-export function voiceFor(lang) {
-  const list = voicesFor(lang);
-  const preferred = settings()?.voices?.[lang];
-  return list.find((v) => v.name === preferred) ?? list.find((v) => v.default) ?? list[0] ?? null;
+export async function refreshSilero() {
+  if (!api) return;
+  try { silero = await api.status(); } catch { silero = { state: "missing" }; }
+  changed();
 }
 
-export const canSpeak = (lang) => Boolean(synth && settings()?.enabled && lang && voiceFor(lang));
+export const sileroStatus = () => silero;
+export const sileroAvailable = () => Boolean(api);
 
-export function speak(text, lang) {
-  const voice = canSpeak(lang) ? voiceFor(lang) : null;
+let progress = null;
+export const sileroProgress = () => progress;
+
+export async function installSilero(onProgress) {
+  progress = null;
+  api.onProgress?.((p) => { progress = p; onProgress(p); });
+  silero = { state: "installing" };
+  changed();
+  const result = await api.install();
+  await refreshSilero();
+  return result;
+}
+
+export async function uninstallSilero() {
+  silero = await api.uninstall();
+  changed();
+}
+
+/** All voices for a language, neural ones first. Ids: "silero:<speaker>" or "system:<voice name>". */
+export function voiceOptions(lang) {
+  const neural = silero.state === "ready" ? silero.languages?.[lang] : null;
+  return [
+    ...(neural?.speakers ?? []).map((s) => ({ id: `silero:${s}`, engine: "silero", name: s, label: `${t("speech.neural")} · ${s}` })),
+    ...systemVoices.filter((v) => baseLang(v.lang) === lang)
+      .map((v) => ({ id: `system:${v.name}`, engine: "system", name: v.name, label: `${t("speech.windows")} · ${v.name}`, voice: v })),
+  ];
+}
+
+export function currentVoice(lang) {
+  const options = voiceOptions(lang);
+  if (!options.length) return null;
+  let pref = settings()?.voices?.[lang];
+  if (pref && !pref.includes(":")) pref = `system:${pref}`; // stored by 2.1, which only knew system voices
+  const neuralDefault = silero.languages?.[lang]?.defaultSpeaker;
+  return options.find((o) => o.id === pref)
+    ?? options.find((o) => o.id === `silero:${neuralDefault}`)
+    ?? options.find((o) => o.engine === "silero")
+    ?? options.find((o) => o.voice?.default)
+    ?? options[0];
+}
+
+export const canSpeak = (lang) => Boolean(settings()?.enabled && lang && currentVoice(lang));
+
+function speakSystem(text, lang, voice) {
   const clean = speakable(text, lang);
-  if (!voice || !clean) return false;
-  synth.cancel();
+  if (!synth || !voice || !clean) return false;
   const u = new SpeechSynthesisUtterance(clean);
   u.voice = voice;
   u.lang = voice.lang;
@@ -47,7 +95,37 @@ export function speak(text, lang) {
   return true;
 }
 
-export const stopSpeech = () => synth?.cancel();
+async function speakNeural(text, lang, speaker, token) {
+  try {
+    const bytes = await api.synthesize({ text, lang, speaker });
+    if (token !== playToken) return;
+    const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    audio = new Audio(url);
+    audio.preservesPitch = true;
+    audio.playbackRate = settings().rate;
+    audio.addEventListener("ended", () => URL.revokeObjectURL(url), { once: true });
+    await audio.play();
+  } catch (e) {
+    if (token !== playToken) return;
+    console.warn("Neural voice failed, falling back to a system voice:", e?.message ?? e);
+    const fallback = voiceOptions(lang).find((o) => o.engine === "system");
+    if (fallback) speakSystem(text, lang, fallback.voice);
+  }
+}
+
+export function speak(text, lang) {
+  const voice = canSpeak(lang) ? currentVoice(lang) : null;
+  if (!voice || !text) return false;
+  stopSpeech();
+  if (voice.engine === "silero") { speakNeural(text, lang, voice.name, playToken); return true; }
+  return speakSystem(text, lang, voice.voice);
+}
+
+export function stopSpeech() {
+  playToken++;
+  synth?.cancel();
+  if (audio) { audio.pause(); audio = null; }
+}
 
 export function speakButton(text, lang, extra = "") {
   if (!text || !canSpeak(lang)) return "";

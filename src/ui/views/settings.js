@@ -8,10 +8,10 @@ import { today } from "../../core/dates.js";
 import { isFormat } from "../../core/app.js";
 import { deckSpeechLang } from "../../core/speech.js";
 import { getLanguage } from "../../core/languages/index.js";
-import { speak, voiceFor, voicesFor } from "../speech.js";
+import { currentVoice, installSilero, sileroAvailable, sileroProgress, sileroStatus, speak, uninstallSilero, voiceOptions } from "../speech.js";
 import { createKeyboard } from "../components/keyboard.js";
-import { confirmDialog, toast } from "../components/overlay.js";
-import { $, esc, icon, on } from "../dom.js";
+import { confirmDialog, modal, toast } from "../components/overlay.js";
+import { $, esc, formatBytes, icon, on } from "../dom.js";
 import { CATALOGS, errorText, languageLabel, layoutLabel, locale, systemLocale, t } from "../i18n.js";
 import { store } from "../store.js";
 
@@ -29,11 +29,11 @@ const row = (label, desc, control) => `<div class="set-row"><div class="sl">${es
 function speechSection(st) {
   const langs = [...new Set(store.library.decks.map(deckSpeechLang))].filter(Boolean)
     .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b), locale()));
-  const supported = Boolean(globalThis.speechSynthesis);
+  const supported = Boolean(globalThis.speechSynthesis) || sileroAvailable();
   const voiceRows = langs.map((lang) => {
-    const list = voicesFor(lang);
+    const list = voiceOptions(lang);
     const control = list.length
-      ? `<div class="voice-pick"><select class="input" data-voice="${lang}">${list.map((v) => `<option value="${esc(v.name)}" ${voiceFor(lang)?.name === v.name ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select>
+      ? `<div class="voice-pick"><select class="input" data-voice="${lang}">${list.map((v) => `<option value="${esc(v.id)}" ${currentVoice(lang)?.id === v.id ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>
         <button class="btn" data-speak-test="${lang}">${icon("speaker")}${t("speech.test")}</button></div>`
       : `<span class="muted small">${esc(t("speech.noVoice"))}</span>`;
     return row(languageLabel(lang), list.length ? "" : t("speech.installHint", { language: languageLabel(lang) }), control);
@@ -42,8 +42,48 @@ function speechSection(st) {
       ${toggle("speech.enabled", st.speech.enabled, t("speech.enabled"), t("speech.enabledHint"))}
       ${toggle("speech.autoPlay", st.speech.autoPlay, t("speech.autoPlay"), t("speech.autoPlayHint"))}
       ${row(t("speech.rate"), "", select("speech.rate", [[0.7, t("speech.rateSlow")], [0.9, t("speech.rateCalm")], [1, t("speech.rateNormal")]], st.speech.rate))}
+      ${sileroAvailable() ? sileroRow() : ""}
       ${supported ? voiceRows : row(t("speech.unsupported"), "", "")}
     </section>`;
+}
+
+function sileroRow() {
+  const s = sileroStatus();
+  if (s.state === "installing") {
+    return row(t("speech.neuralTitle"), t("speech.neuralInstalling"), `<span class="muted small" id="sileroProgress">${esc(progressText(sileroProgress()))}</span>`);
+  }
+  if (s.state === "ready") {
+    const langs = Object.entries(s.languages ?? {}).map(([l, v]) => t("speech.neuralLanguage", { language: languageLabel(l), count: v.speakers.length })).join(" · ");
+    return row(t("speech.neuralReady"), `${langs} · ${formatBytes(s.bytes ?? 0)}`, `<button class="btn" data-act="silero-remove">${icon("trash")}${t("speech.neuralRemove")}</button>`);
+  }
+  return row(t("speech.neuralTitle"), t("speech.neuralHint"), `<button class="btn primary" data-act="silero-install">${icon("import")}${t("speech.neuralInstall")}</button>`);
+}
+
+function progressText(p) {
+  if (!p) return t("speech.stage.start");
+  const pct = p.fraction ? ` ${Math.round(p.fraction * 100)} %` : "";
+  return t(`speech.stage.${p.stage}`, { language: p.language ? languageLabel(p.language) : "" }) + pct;
+}
+
+async function installNeural() {
+  const ok = await modal({
+    title: t("speech.neuralConfirmTitle"),
+    body: t("speech.neuralConfirmText").split("\n\n").map((p) => `<p class="muted">${esc(p)}</p>`).join(""),
+    actions: [{ label: t("common.cancel"), value: false }, { label: t("speech.neuralInstall"), value: true, primary: true }],
+  });
+  if (!ok) return;
+  const showProgress = (p) => {
+    const el = document.querySelector("#sileroProgress");
+    if (el) el.textContent = progressText(p);
+  };
+  const result = await installSilero(showProgress);
+  if (result.ok) toast(t("speech.neuralDone"), 6000);
+  else toast(t("speech.neuralFailed", { message: result.error.split("\n")[0] }), 12000);
+}
+
+async function removeNeural() {
+  if (!(await confirmDialog(t("speech.neuralRemoveTitle"), t("speech.neuralRemoveText"), t("speech.neuralRemove")))) return;
+  await uninstallSilero();
 }
 
 function setPath(obj, path, value) {
@@ -153,7 +193,8 @@ export function renderSettings(main) {
   on(main, "[data-voice]", "change", (_e, el) => { st.speech.voices[el.dataset.voice] = el.value; store.save(); });
   on(main, "[data-speak-test]", "click", (_e, b) => {
     const lang = b.dataset.speakTest;
-    speak(getLanguage(lang)?.nativeName ?? languageLabel(lang), lang);
+    const sample = store.library.cards.find((c) => c.type === "vocab" && store.library.decks.find((d) => d.id === c.deckId && deckSpeechLang(d) === lang))?.content.term;
+    speak(sample ?? getLanguage(lang)?.nativeName ?? languageLabel(lang), lang);
   });
   on(main, "[data-layout]", "change", (_e, el) => { st.keyboard.layouts[el.dataset.layout] = el.value; store.save(); preview(); });
   on(main, "[data-interval]", "change", (_e, el) => {
@@ -164,7 +205,7 @@ export function renderSettings(main) {
     store.save();
   });
   $("#previewLang", main).onchange = (e) => { store.view.previewLang = e.target.value; preview(); };
-  on(main, "[data-act]", "click", (_e, b) => ({ folder: () => store.api.openDataDir(), inbox: () => store.api.openInbox(), backup: exportBackup, restore: restoreBackup })[b.dataset.act]?.());
+  on(main, "[data-act]", "click", (_e, b) => ({ folder: () => store.api.openDataDir(), inbox: () => store.api.openInbox(), "silero-install": installNeural, "silero-remove": removeNeural, backup: exportBackup, restore: restoreBackup })[b.dataset.act]?.());
 }
 
 async function exportBackup() {

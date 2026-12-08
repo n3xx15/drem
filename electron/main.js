@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { APP_NAME, SCHEMA_VERSION } from "../src/core/app.js";
 import { createInbox } from "./inbox.js";
 import { createStorage } from "./storage.js";
+import { createSilero, LANGUAGES as SILERO_LANGUAGES } from "./speech/silero.js";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const UI_DIR = path.join(ROOT, "src");
@@ -20,12 +21,16 @@ app.setPath("userData", DATA_DIR);
 
 const storage = createStorage({ dataDir: DATA_DIR, legacyFile: LEGACY_FILE });
 const inbox = createInbox({ dataDir: DATA_DIR, maxBytes: MAX_IMPORT_BYTES });
+// Neural voices are large (~1 GB) and machine-specific: local, not roaming app data.
+const SPEECH_DIR = process.env.DREM_SPEECH_DIR || path.join(process.env.LOCALAPPDATA || app.getPath("userData"), "DREM", "speech");
+const silero = createSilero({ baseDir: SPEECH_DIR, script: fs.readFileSync(path.join(ROOT, "electron", "speech", "drem_tts.py"), "utf8") });
 
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
+  "media-src blob:",
   "font-src 'self'",
   "connect-src 'self'",
   "base-uri 'none'",
@@ -145,6 +150,21 @@ handle("inbox:list", () => {
 });
 handle("inbox:finish", (results) => inbox.finish(results));
 
+handle("speech:status", () => silero.status());
+handle("speech:install", async () => {
+  try {
+    return { ok: true, status: await silero.install((p) => win?.webContents.send("speech:progress", p)) };
+  } catch (e) {
+    return { ok: false, error: String(e?.message ?? e).slice(0, 2000) };
+  }
+});
+handle("speech:uninstall", () => { silero.uninstall(); return silero.status(); });
+handle("speech:synthesize", async (req) => {
+  const { text, lang, speaker } = req ?? {};
+  if (typeof text !== "string" || !SILERO_LANGUAGES.includes(lang) || (speaker != null && !/^[a-z0-9_]{1,40}$/.test(speaker))) throw new Error("invalid speech request");
+  return new Uint8Array(await silero.synthesize({ text, lang, speaker }));
+});
+
 function notifyInbox() {
   if (win && !win.isDestroyed()) win.webContents.send("inbox:changed");
 }
@@ -172,4 +192,5 @@ if (!app.requestSingleInstanceLock()) {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
   });
   app.on("window-all-closed", () => app.quit());
+  app.on("will-quit", () => silero.stop());
 }
