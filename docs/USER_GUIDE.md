@@ -48,6 +48,16 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 
 With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude Desktop, ask Claude directly, e.g. *"Add 20 words about travelling to my deck Russisch – Grundwortschatz."* Claude can also edit cards, change their phase or due date (*"I know these already, put them into phase 5"*), reset or pause them, delete cards and rename or move decks. New decks and changes appear in DREM automatically with a short notification (*Eingang …*); before changes are applied, DREM saves a backup that you can restore under *Einstellungen → Daten → Sicherung wiederherstellen*. If DREM is closed, they are imported at the next start; during a study round, after the round. *Einstellungen → Daten → Eingang öffnen* shows the inbox folder – you can also drop deck files there yourself.
 
+## Speech output
+
+DREM reads aloud with the voices installed in Windows – nothing is sent to the internet.
+
+- Click the speaker button next to a term, an example sentence or the solution, or press **Ctrl+Space** while studying.
+- After answering, the solution is read once automatically (for gap texts the complete sentence). Turn this off in the settings.
+- Only the target language is read in language decks; your own language stays silent. General decks read their content language.
+- Stress marks (вода́) are removed before reading because voices pronounce better without them – the card still shows them.
+- **No speaker button?** The voice for that language is missing. In Windows: *Settings → Time & language → Language & region → add the language* and select *Text-to-speech*, then restart DREM. Settings → Speech lists the installed voices, lets you pick one per language and test it.
+
 ## Settings
 
 - **Abfrage:** until which phase multiple choice is used, when and how spelling practice happens, the writing help in phase 3, directions, answer tolerance.
