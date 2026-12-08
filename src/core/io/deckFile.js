@@ -1,4 +1,4 @@
-import { BUNDLE_FORMAT, DECK_FORMAT, DECK_FORMAT_VERSION } from "../app.js";
+import { BUNDLE_FORMAT, DECK_FORMAT, DECK_FORMAT_VERSION, isFormat } from "../app.js";
 import { getCardType } from "../cardTypes/index.js";
 import { AppError, cardError, describeError } from "../errors.js";
 import { isIsoDate, today as todayIso } from "../dates.js";
@@ -80,7 +80,7 @@ export function parseImportFile(text, filename = "") {
   const trimmed = text.trimStart();
   if (trimmed.startsWith("{")) {
     const data = JSON.parse(text);
-    if (data.format === BUNDLE_FORMAT) {
+    if (isFormat(data.format, "bundle")) {
       if (data.version > DECK_FORMAT_VERSION) throw new AppError("newerFormat", { version: data.version, supported: DECK_FORMAT_VERSION }, `format version ${data.version} is newer than supported`);
       return {
         bundle: true,
@@ -105,7 +105,7 @@ function parseDeckData(preParsed, text, filename) {
     if (Array.isArray(data)) rawCards = data;
     else if (isLegacyDeckFile(data)) ({ deck: rawDeck, cards: rawCards } = convertLegacyDeck(data)), (format = "legacy");
     else {
-      if (data.format && data.format !== DECK_FORMAT) throw new AppError("unknownFormat", { format: data.format }, `unknown format "${data.format}"`);
+      if (data.format && !isFormat(data.format, "deck")) throw new AppError("unknownFormat", { format: data.format }, `unknown format "${data.format}"`);
       if (data.version > DECK_FORMAT_VERSION) throw new AppError("newerFormat", { version: data.version, supported: DECK_FORMAT_VERSION }, `format version ${data.version} is newer than supported`);
       rawDeck = data.deck ?? {};
       rawCards = data.cards ?? [];

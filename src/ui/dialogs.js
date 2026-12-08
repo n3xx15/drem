@@ -41,7 +41,7 @@ function folderOptions(selected, exclude = null) {
   return out.join("");
 }
 
-const safeFileName = (s) => s.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "Recallo";
+const safeFileName = (s) => s.replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "DREM";
 const defaultNative = () => (getLanguage(locale()) ? locale() : "de");
 
 // ---------------------------------------------------------------- decks & folders

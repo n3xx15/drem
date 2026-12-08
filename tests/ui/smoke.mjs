@@ -10,12 +10,12 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const electron = createRequire(import.meta.url)("electron");
 const port = 9300 + Math.floor(Math.random() * 500);
-const dataDir = mkdtempSync(join(tmpdir(), "recallo-ui-"));
+const dataDir = mkdtempSync(join(tmpdir(), "drem-ui-"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const problems = [];
 
 const app = spawn(electron, ["--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`, root], {
-  env: { ...process.env, RECALLO_DATA_DIR: dataDir, ELECTRON_ENABLE_LOGGING: "0" },
+  env: { ...process.env, DREM_DATA_DIR: dataDir, ELECTRON_ENABLE_LOGGING: "0" },
   stdio: "ignore",
 });
 
@@ -151,7 +151,7 @@ async function waitFor(name, fn) {
   problems.push(`${name}: timed out`);
   console.log(`✗ ${name}`);
 }
-const inboxDeck = (cards, extra = {}) => JSON.stringify({ format: "recallo.deck", version: 1,
+const inboxDeck = (cards, extra = {}) => JSON.stringify({ format: "drem.deck", version: 1,
   deck: { name: "Inbox Smoke", kind: "general", contentLanguage: "en" }, cards, ...extra });
 mkdirSync(inboxDir, { recursive: true });
 await step("inbox: start a study round", `document.querySelector('[data-nav="home"]').click(); document.querySelector('[data-act="practice"]').click()`);
@@ -167,7 +167,7 @@ await waitFor("inbox: cards added to the existing deck", () => libraryCards(smok
 writeFileSync(join(inboxDir, "20261207-120002-broken-cccccc.json"), "{ not json");
 await waitFor("inbox: broken file moved to failed/", () => readdirSync(join(inboxDir, "failed")).length === 1);
 const smokeCard = libraryCards(smokeDeck.id).find((c) => c.externalId === "i1");
-writeFileSync(join(inboxDir, "20261207-120003-progress-dddddd.json"), JSON.stringify({ format: "recallo.changes", version: 1, operations: [
+writeFileSync(join(inboxDir, "20261207-120003-progress-dddddd.json"), JSON.stringify({ format: "drem.changes", version: 1, operations: [
   { op: "setProgress", card: smokeCard.id, phase: 4 },
   { op: "updateCard", card: smokeCard.id, fields: { explanation: "edited" } },
   { op: "updateDeck", deck: smokeDeck.id, name: "Inbox Smoke" },
@@ -177,7 +177,7 @@ await waitFor("inbox: changes applied", () => {
   return c.progress.phase === 4 && c.content.explanation === "edited";
 });
 await waitFor("inbox: backup before changes", () => readdirSync(join(dataDir, "backups")).some((f) => f.startsWith("library-before-changes-")));
-writeFileSync(join(inboxDir, "20261207-120004-bad-eeeeee.json"), JSON.stringify({ format: "recallo.changes", version: 1, operations: [
+writeFileSync(join(inboxDir, "20261207-120004-bad-eeeeee.json"), JSON.stringify({ format: "drem.changes", version: 1, operations: [
   { op: "setProgress", card: smokeCard.id, phase: 2 }, { op: "deleteCard", card: "missing" },
 ] }));
 await waitFor("inbox: invalid changes rejected as a whole", () => readdirSync(join(inboxDir, "failed")).length === 2

@@ -10,7 +10,7 @@ const MAX_LIBRARY_BYTES = 200 * 1024 * 1024;
 
 /** Same folder the app uses; the name is fixed and independent of the product name. */
 export function defaultDataDir(env = process.env, platform = process.platform) {
-  if (env.RECALLO_DATA_DIR) return env.RECALLO_DATA_DIR;
+  if (env.DREM_DATA_DIR) return env.DREM_DATA_DIR;
   const home = os.homedir();
   if (platform === "win32") return path.join(env.APPDATA || path.join(home, "AppData", "Roaming"), "Lernsystem");
   if (platform === "darwin") return path.join(home, "Library", "Application Support", "Lernsystem");

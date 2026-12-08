@@ -1,7 +1,7 @@
 // Example decks seeded on first start.
 export const SAMPLE_DECKS = [
  {
-  "format": "recallo.deck",
+  "format": "drem.deck",
   "version": 1,
   "deck": {
    "id": "ru-basics",
@@ -210,7 +210,7 @@ export const SAMPLE_DECKS = [
   ]
  },
  {
-  "format": "recallo.deck",
+  "format": "drem.deck",
   "version": 1,
   "deck": {
    "id": "ru-grammar-1",
@@ -576,7 +576,7 @@ export const SAMPLE_DECKS = [
   ]
  },
  {
-  "format": "recallo.deck",
+  "format": "drem.deck",
   "version": 1,
   "deck": {
    "id": "sec-basics",

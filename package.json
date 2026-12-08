@@ -1,6 +1,6 @@
 {
-  "name": "recallo",
-  "productName": "Recallo",
+  "name": "drem",
+  "productName": "DREM",
   "version": "1.0.0",
   "description": "Offline spaced-repetition learning framework with a six-phase Leitner system",
   "type": "module",
@@ -18,9 +18,9 @@
   },
   "author": "n3xx15",
   "build": {
-    "appId": "app.recallo.desktop",
-    "productName": "Recallo",
-    "copyright": "Recallo contributors",
+    "appId": "app.drem.desktop",
+    "productName": "DREM",
+    "copyright": "DREM contributors",
     "directories": {
       "output": "dist",
       "buildResources": "build"

@@ -1,5 +1,6 @@
 import { describeError } from "../core/errors.js";
-import { applyChanges, CHANGES_FORMAT, readChanges } from "../core/io/changes.js";
+import { isFormat } from "../core/app.js";
+import { applyChanges, readChanges } from "../core/io/changes.js";
 import { parseImportFile } from "../core/io/deckFile.js";
 import { deckById } from "../core/library.js";
 import { toast } from "./components/overlay.js";
@@ -23,7 +24,7 @@ function applyOne(data) {
 
 function importOne({ name, text }) {
   const data = JSON.parse(text);
-  if (data?.format === CHANGES_FORMAT) return applyOne(data);
+  if (isFormat(data?.format, "changes")) return applyOne(data);
   const parsed = parseImportFile(text, name);
   const hints = data?.inbox ?? {};
   const fallbackName = name.replace(/^\d{8}-\d{6}-/, "").replace(/(-[0-9a-f]{6})?\.json$/i, "");

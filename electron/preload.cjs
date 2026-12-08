@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("recallo", {
+contextBridge.exposeInMainWorld("drem", {
   loadLibrary: () => ipcRenderer.invoke("library:load"),
   saveLibrary: (data) => ipcRenderer.invoke("library:save", data),
   openFile: (options) => ipcRenderer.invoke("file:open", options),

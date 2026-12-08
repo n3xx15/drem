@@ -38,8 +38,8 @@ function resolveCard(library, ref) {
   if (byId) return byId.id;
   const hits = library.cards.filter((c) => c.externalId === r);
   if (hits.length === 1) return hits[0].id;
-  if (hits.length > 1) throw new ToolError(`Card id "${r}" exists in several decks; use the internal id from recallo_get_deck.`);
-  throw new ToolError(`No card "${r}". Use the ids from recallo_get_deck.`);
+  if (hits.length > 1) throw new ToolError(`Card id "${r}" exists in several decks; use the internal id from drem_get_deck.`);
+  throw new ToolError(`No card "${r}". Use the ids from drem_get_deck.`);
 }
 
 function checkOperations(list) {
@@ -75,7 +75,7 @@ function findDeck(library, ref) {
 
 function requireDeck(library, ref) {
   const deck = findDeck(library, ref);
-  if (!deck) throw new ToolError(`No deck "${ref}". Call recallo_list_library for the available decks.`);
+  if (!deck) throw new ToolError(`No deck "${ref}". Call drem_list_library for the available decks.`);
   return deck;
 }
 
@@ -131,8 +131,8 @@ const sameLanguage = (deck, meta) => deck.kind === meta.kind
   && (deck.kind !== "language" || (deck.language.target === meta.language.target && deck.language.native === meta.language.native));
 
 const delivery = (found) => found
-  ? "Recallo imports the file automatically when it is running, otherwise at its next start."
-  : "No Recallo library was found yet; the file is imported once Recallo is installed and started.";
+  ? "DREM imports the file automatically when it is running, otherwise at its next start."
+  : "No DREM library was found yet; the file is imported once DREM is installed and started.";
 
 export function createTools(data, { schema } = {}) {
   const load = () => data.readLibrary();
@@ -151,7 +151,7 @@ export function createTools(data, { schema } = {}) {
     const file = data.writeInbox(slug, { format: CHANGES_FORMAT, version: CHANGES_FORMAT_VERSION, createdBy: "Claude connector", operations });
     return {
       queued: true, file, changes: counts,
-      note: `${delivery(found)} All changes in this call are applied together or not at all; Recallo makes a backup first.`,
+      note: `${delivery(found)} All changes in this call are applied together or not at all; DREM makes a backup first.`,
     };
   }
 

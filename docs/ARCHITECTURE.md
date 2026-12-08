@@ -14,7 +14,7 @@ flowchart LR
   end
   P[preload.cjs<br/>narrow API]
   UI --> C
-  UI <-->|window.recallo| P
+  UI <-->|window.drem| P
   P <-->|IPC, sender checked| M
   M --> S
   S --> F[(%APPDATA%\Lernsystem\library.json)]
@@ -26,7 +26,7 @@ flowchart LR
 Three layers with one-way dependencies:
 
 1. **Core (`src/core`)** – pure domain logic as ES modules. No DOM, no Electron, no I/O. Runs in the renderer and in Node.js tests.
-2. **UI (`src/ui`)** – renders views from a single store, calls core functions, talks to the main process only through `window.recallo`.
+2. **UI (`src/ui`)** – renders views from a single store, calls core functions, talks to the main process only through `window.drem`.
 3. **Main (`electron/`)** – window, security hardening, custom protocol, file dialogs and storage.
 
 ## Core modules
@@ -116,9 +116,9 @@ dueCards ─▶ buildExercise ─▶ [intro] ─▶ ask ─▶ answered ─▶ [
 ## Inbox and Claude connector
 
 - `mcp/` is a separate Node.js program (bundled into a `.mcpb` by `scripts/mcpb.mjs`). It imports `src/core` for parsing, validation and statistics, reads `library.json` and writes deck files into `inbox/`. It never writes the library.
-- Inbox files are standard `recallo.deck` files with an optional top-level `inbox` object: `{ "deckId": "<library deck id>" }` targets an existing deck, `{ "folder": ["A", "B"] }` places a new deck into that folder path.
+- Inbox files are standard `drem.deck` files with an optional top-level `inbox` object: `{ "deckId": "<library deck id>" }` targets an existing deck, `{ "folder": ["A", "B"] }` places a new deck into that folder path.
 - `electron/inbox.js` watches the folder (plus a check on window focus), lists pending files and moves processed files to `imported/` or `failed/`.
-- `src/ui/inbox.js` imports deck files through `src/ui/importer.js`, the same code the import dialog uses, and applies change files (`recallo.changes`) with `src/core/io/changes.js` (validate all, then apply). It defers while a study session is active; the main process backs up the library before change files are processed.
+- `src/ui/inbox.js` imports deck files through `src/ui/importer.js`, the same code the import dialog uses, and applies change files (`drem.changes`) with `src/core/io/changes.js` (validate all, then apply). It defers while a study session is active; the main process backs up the library before change files are processed.
 
 ## Persistence and migrations
 
