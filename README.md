@@ -6,7 +6,9 @@
 [![Release](https://github.com/n3xx15/recallo/actions/workflows/release.yml/badge.svg)](https://github.com/n3xx15/recallo/actions/workflows/release.yml)
 
 > [!IMPORTANT]
-> **This project was created by an AI.** The source code, documentation, tests, build pipeline and example decks were written by Anthropic's Claude (an AI model), directed and reviewed by the repository owner. Treat it like any other third-party software: read the code, check the [security concept](SECURITY.md) and verify downloads with the published checksums.
+> **This project is 100 % vibecoded.** Every line of code, every test, the documentation, the security concept, the build pipeline and this README were written by Anthropic's Claude. The repository owner just wanted to learn Russian vocabulary, typed the idea into a chat and kept saying "sounds good, build it". He has **not written, read or reviewed a single line of code**. His entire contribution: saying what he wants, clicking through the app and complaining when something looked broken.
+>
+> This is not a flex, and nobody here "built an app with AI" – Claude built it. It also means **no human has audited this code.** It is covered by unit tests, a UI smoke test and CI checks and comes with a [security concept](SECURITY.md), but treat it like any software from a stranger on the internet: read the code if it matters to you and verify downloads with the published checksums.
 
 > [!WARNING]
 > **The Windows installer is not code-signed.** Windows SmartScreen ("Windows protected your PC" / „Der Computer wurde durch Windows geschützt“) and some antivirus products may warn about or quarantine the file. This is expected for unsigned software and not a sign of malware by itself. Only download releases from this repository and compare the SHA-256 hash with `SHA256SUMS.txt` (see [Installation](#installation)).

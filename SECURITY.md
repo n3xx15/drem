@@ -1,6 +1,6 @@
 # Security concept
 
-This document describes how Recallo protects its users and their data, which risks were considered and which controls are in place. It follows European regulation and widely used security practice. Recallo was written by an AI (see README); this concept is part of making that work reviewable.
+This document describes how Recallo protects its users and their data, which risks were considered and which controls are in place. It follows European regulation and widely used security practice. Recallo was written entirely by an AI and has not been reviewed line by line by a human (see README); this concept is part of making that work reviewable by others.
 
 ## 1. Scope and principles
 
