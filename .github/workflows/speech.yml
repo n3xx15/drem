@@ -1,0 +1,43 @@
+name: Speech
+
+# Installs the neural voices for real on Windows and synthesises samples.
+# Runs only when the speech code changes, because it downloads about 1 GB.
+on:
+  push:
+    branches-ignore: [main, "dependabot/**"]
+    paths: ["electron/speech/**", "scripts/silero-check.mjs", ".github/workflows/speech.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["electron/speech/**", "scripts/silero-check.mjs", ".github/workflows/speech.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speech-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  silero:
+    name: Neural voices (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install and synthesise
+        run: node scripts/silero-check.mjs
+        env:
+          SPEECH_OUT: ${{ runner.temp }}/speech-samples
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: speech-samples
+          path: ${{ runner.temp }}/speech-samples
+          if-no-files-found: ignore
+          retention-days: 7

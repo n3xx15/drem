@@ -50,13 +50,24 @@ With the optional [Claude connector](CLAUDE_CONNECTOR.md) installed in Claude De
 
 ## Speech output
 
-DREM reads aloud with the voices installed in Windows – nothing is sent to the internet.
+DREM reads aloud with the voices installed in Windows. For Russian and Ukrainian you can additionally install **neural voices** that sound much more natural.
 
 - Click the speaker button next to a term, an example sentence or the solution, or press **Ctrl+Space** while studying.
 - After answering, the solution is read once automatically (for gap texts the complete sentence). Turn this off in the settings.
 - Only the target language is read in language decks; your own language stays silent. General decks read their content language.
-- Stress marks (вода́) are removed before reading because voices pronounce better without them – the card still shows them.
+- Windows voices: stress marks (вода́) are removed before reading because they pronounce better without them – the card still shows them. Neural voices use the stress marks to put the stress where the card says.
 - **No speaker button?** The voice for that language is missing. In Windows: *Settings → Time & language → Language & region → add the language* and select *Text-to-speech*, then restart DREM. Settings → Speech lists the installed voices, lets you pick one per language and test it.
+
+### Neural voices (Silero)
+
+*Einstellungen → Sprachausgabe → Neuronale Stimmen* (*Settings → Speech → Neural voices*) → **Installieren**. The dialog lists every server that will be contacted; nothing is downloaded before you confirm.
+
+- One-time download of about 1 GB, takes a few minutes. You can keep studying meanwhile.
+- Afterwards everything runs offline. Russian uses the voice *xenia* by default; other voices can be chosen per language in the same list as the Windows voices (marked *Neuronal* / *Windows*).
+- The first sentence after starting DREM takes a few seconds while the model loads; repeated sentences are cached.
+- If a neural voice fails, DREM falls back to the Windows voice.
+- **Entfernen** (*Remove*) deletes runtime, models and cached audio.
+- The Silero models may only be used non-commercially (CC BY-NC 4.0).
 
 ## Settings
 

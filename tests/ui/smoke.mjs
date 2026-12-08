@@ -15,7 +15,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const problems = [];
 
 const app = spawn(electron, ["--no-sandbox", "--disable-gpu", `--remote-debugging-port=${port}`, root], {
-  env: { ...process.env, DREM_DATA_DIR: dataDir, ELECTRON_ENABLE_LOGGING: "0" },
+  env: { ...process.env, DREM_DATA_DIR: dataDir, DREM_SPEECH_DIR: join(dataDir, "speech"), ELECTRON_ENABLE_LOGGING: "0" },
   stdio: "ignore",
 });
 
@@ -205,10 +205,17 @@ await waitFor("inbox: invalid changes rejected as a whole", () => readdirSync(jo
 await step("inbox: deck visible in the sidebar", `if (![...document.querySelectorAll('#sidebar [data-deck]')].some((b) => b.textContent.includes('Inbox Smoke'))) throw new Error('missing');`);
 await step("settings: speech voices list local voices only", `document.querySelector('[data-nav="settings"]').click();
   const opts = [...document.querySelectorAll('select[data-voice="ru"] option')].map((o) => o.value);
-  if (opts.join() !== 'Local Irina') throw new Error('voices: ' + opts.join());
+  if (opts.join() !== 'system:Local Irina') throw new Error('voices: ' + opts.join());
   window.__spoken.length = 0;
   document.querySelector('[data-speak-test="ru"]').click();
-  if (window.__spoken[0]?.text !== 'Русский') throw new Error('test phrase not spoken');`);
+  if (window.__spoken[0]?.voice !== 'Local Irina') throw new Error('test phrase not spoken');
+  if (!document.querySelector('[data-act="silero-install"]')) throw new Error('neural voice install button missing');`);
+await step("settings: neural voice consent names every host", `document.querySelector('[data-act="silero-install"]').click();
+  const text = document.querySelector('.modal')?.textContent ?? '';
+  for (const host of ['files.pythonhosted.org', 'pypi.org', 'github.com', 'download.pytorch.org', 'models.silero.ai', 'CC BY-NC']) {
+    if (!text.includes(host)) throw new Error('consent text misses ' + host);
+  }
+  document.querySelector('.modal-foot .btn:not(.primary)').click();`);
 await step("settings: open inbox row", `document.querySelector('[data-nav="settings"]').click(); if (!document.querySelector('[data-act="inbox"]')) throw new Error('missing');`);
 
 ws.close();

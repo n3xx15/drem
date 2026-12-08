@@ -75,7 +75,7 @@ async function init() {
   store.subscribe(render);
   render();
   startInbox();
-  startSpeech({ getSettings: () => store.library?.settings.speech, voicesChanged: () => store.emit() });
+  startSpeech({ getSettings: () => store.library?.settings.speech, voicesChanged: () => store.emit(), speechApi: store.api.speech });
   bindSpeakButtons();
   notices.forEach((n, i) => setTimeout(() => toast(n.key ? t(n.key) : errorText(n.error), 7000), 400 + i * 600));
 }
