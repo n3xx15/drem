@@ -196,6 +196,15 @@ export default {
     restoreTitle: "Restore backup?", restoreText: "All current data will be replaced by the backup.",
     restoreConfirm: "Restore", restoreDone: "Backup restored.", version: "Version",
   },
+  speech: {
+    title: "Speech", play: "Read aloud ({language}) – Ctrl+Space", test: "Test",
+    enabled: "Speech output", enabledHint: "Reads words and sentences with the voices installed on this computer. Nothing is sent to the internet.",
+    autoPlay: "Read the solution automatically", autoPlayHint: "After answering, the solution is read once – for gap texts the whole sentence.",
+    rate: "Speaking rate", rateSlow: "Slow", rateCalm: "A bit slower", rateNormal: "Normal",
+    noVoice: "No voice installed",
+    installHint: "Windows: Settings → Time & language → Language & region → add {language} and select “Text-to-speech”. Then restart DREM.",
+    unsupported: "Speech output is not available on this system.",
+  },
   inbox: {
     changed: "Inbox: {summary}",
     progress: { one: "progress of {count} card changed", other: "progress of {count} cards changed" },

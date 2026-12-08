@@ -485,3 +485,15 @@ button.twisty:hover { background: var(--surface-hover); color: var(--text); }
 .scaffold-hint .sh { min-width: 22px; text-align: center; }
 .scaffold-hint .sh.blank { color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) { .countdown span { animation: countdown linear forwards !important; } }
+
+/* speech */
+.speak { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 10px; vertical-align: middle;
+  border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--accent); cursor: pointer; flex: none; }
+.speak:hover { background: var(--surface-2); }
+.speak:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.speak svg { width: 18px; height: 18px; }
+.speak.small { width: 28px; height: 28px; margin-left: 8px; }
+.speak.small svg { width: 15px; height: 15px; }
+.feedback .feedback-speak { margin-left: auto; align-self: center; }
+.voice-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.voice-pick select { max-width: 260px; }

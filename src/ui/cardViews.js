@@ -3,6 +3,7 @@ import { answersOf } from "../core/cardTypes/choice.js";
 import { filled } from "../core/cardTypes/cloze.js";
 import { esc, icon } from "./dom.js";
 import { cardTypeLabel, t } from "./i18n.js";
+import { speakButton } from "./speech.js";
 
 export const TYPE_ICONS = { vocab: "vocab", choice: "choice", text: "text", cloze: "cloze", concept: "concept" };
 
@@ -10,35 +11,35 @@ export const typeChip = (type) => `<span class="chip">${icon(TYPE_ICONS[type] ??
 
 const reading = (r) => (r ? ` <span class="reading">[${esc(r)}]</span>` : "");
 
-function examplesHtml(list = []) {
+function examplesHtml(list = [], lang) {
   if (!list.length) return "";
   return `<div class="examples">${list.map((e) => `<div class="example">
-    <div class="ex-text">${esc(e.text)}</div><div class="ex-tr">${esc(e.translation ?? "")}</div>
+    <div class="ex-text">${esc(e.text)}${speakButton(e.text, lang, "small")}</div><div class="ex-tr">${esc(e.translation ?? "")}</div>
     <div class="ex-rd">${e.reading ? `[${esc(e.reading)}]` : ""}</div></div>`).join("")}</div>`;
 }
 
-export function conceptHtml(c, { showTitle = true } = {}) {
+export function conceptHtml(c, { showTitle = true, lang } = {}) {
   return `<div class="concept">
     ${showTitle ? `${c.topic ? `<div class="concept-topic">${esc(c.topic)}</div>` : ""}<div class="concept-title">${esc(c.title)}</div>` : ""}
     ${c.statement ? `<div class="concept-statement">${esc(c.statement)}</div>` : ""}
     ${c.explanation ? `<p class="concept-expl">${esc(c.explanation)}</p>` : ""}
-    ${examplesHtml(c.examples)}
+    ${examplesHtml(c.examples, lang)}
     ${c.caution ? `<div class="callout">${icon("warn")}<div><b>${t("concept.caution")}</b> ${esc(c.caution)}</div></div>` : ""}
   </div>`;
 }
 
 /** Background shown after answering, specific to each card type. */
-export function detailHtml(card) {
+export function detailHtml(card, lang) {
   const c = card.content;
   switch (card.type) {
     case "vocab":
-      return `<div class="detail"><div class="detail-main">${esc(c.term)}${reading(c.reading)} = ${esc(c.translation)}</div>
-        ${c.explanation ? `<div class="muted">${esc(c.explanation)}</div>` : ""}${examplesHtml(c.examples)}</div>`;
+      return `<div class="detail"><div class="detail-main">${esc(c.term)}${speakButton(c.term, lang, "small")}${reading(c.reading)} = ${esc(c.translation)}</div>
+        ${c.explanation ? `<div class="muted">${esc(c.explanation)}</div>` : ""}${examplesHtml(c.examples, lang)}</div>`;
     case "cloze":
-      return `<div class="detail"><div class="detail-main">${esc(filled(c.text))}</div>
+      return `<div class="detail"><div class="detail-main">${esc(filled(c.text))}${speakButton(filled(c.text), lang, "small")}</div>
         ${c.translation ? `<div class="muted">${esc(c.translation)}</div>` : ""}${c.explanation ? `<p>${esc(c.explanation)}</p>` : ""}</div>`;
     case "concept":
-      return conceptHtml(c);
+      return conceptHtml(c, { lang });
     default:
       return c.explanation ? `<div class="detail"><p>${esc(c.explanation)}</p></div>` : "";
   }

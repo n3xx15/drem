@@ -5,6 +5,7 @@ import { closeMenu, toast } from "./components/overlay.js";
 import { $, icon } from "./dom.js";
 import { applyLocale, errorText, initLocale, t } from "./i18n.js";
 import { startInbox } from "./inbox.js";
+import { bindSpeakButtons, startSpeech } from "./speech.js";
 import { SAMPLE_DECKS } from "./samples.js";
 import { store } from "./store.js";
 import { renderDeck, renderFolder, renderHome } from "./views/pages.js";
@@ -74,6 +75,8 @@ async function init() {
   store.subscribe(render);
   render();
   startInbox();
+  startSpeech({ getSettings: () => store.library?.settings.speech, voicesChanged: () => store.emit() });
+  bindSpeakButtons();
   notices.forEach((n, i) => setTimeout(() => toast(n.key ? t(n.key) : errorText(n.error), 7000), 400 + i * 600));
 }
 
