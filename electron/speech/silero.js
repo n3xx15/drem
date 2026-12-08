@@ -173,9 +173,14 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
 
   const ask = (body) => (helper ?? startHelper()).request(body);
 
+  /** Resolves once the helper has exited, so its files are no longer locked (Windows). */
   function stop() {
-    helper?.child.kill();
+    const child = helper?.child;
     helper = null;
+    if (!child || child.exitCode !== null) return Promise.resolve();
+    const exited = new Promise((resolve) => child.once("exit", resolve));
+    child.kill();
+    return Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
   }
 
   // ------------------------------------------------------------ install
@@ -184,7 +189,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
     if (installing) return installing;
     installing = (async () => {
       if (platform !== "win32" && !pythonPath) throw new Error("Neural voices are only available on Windows.");
-      stop();
+      await stop();
       fs.mkdirSync(path.join(baseDir, "models"), { recursive: true });
       fs.rmSync(manifestFile, { force: true });
       const uvEnv = childEnv({
@@ -240,16 +245,16 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
     try {
       return await installing;
     } catch (e) {
-      stop();
+      await stop();
       throw e;
     } finally {
       installing = null;
     }
   }
 
-  function uninstall() {
-    stop();
-    fs.rmSync(baseDir, { recursive: true, force: true });
+  async function uninstall() {
+    await stop();
+    fs.rmSync(baseDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   }
 
   function status() {

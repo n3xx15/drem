@@ -30,5 +30,5 @@ for (const lang of Object.keys(manifest.languages)) {
 const t0 = Date.now();
 await silero.synthesize({ text: "Это второй тест скорости.", lang: "ru" });
 console.log(`warm synthesis: ${Date.now() - t0} ms`);
-silero.uninstall();
+await silero.uninstall();
 console.log(`size installed: ${(manifest.bytes / 1024 ** 2).toFixed(0)} MB, total ${Math.round((Date.now() - started) / 1000)} s`);

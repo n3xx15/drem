@@ -55,7 +55,7 @@ test("synthesize talks to the helper, caches and validates", async () => {
     await assert.rejects(silero.synthesize({ text: "hi", lang: "de" }), /no neural voice/);
     await assert.rejects(silero.synthesize({ text: "x".repeat(601), lang: "ru" }), /invalid text/);
   } finally {
-    silero.uninstall();
+    await silero.uninstall();
   }
   assert.equal(silero.status().state, "missing");
   assert.equal(fs.existsSync(silero.baseDir), false);

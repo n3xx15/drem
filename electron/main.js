@@ -158,7 +158,7 @@ handle("speech:install", async () => {
     return { ok: false, error: String(e?.message ?? e).slice(0, 2000) };
   }
 });
-handle("speech:uninstall", () => { silero.uninstall(); return silero.status(); });
+handle("speech:uninstall", async () => { await silero.uninstall(); return silero.status(); });
 handle("speech:synthesize", async (req) => {
   const { text, lang, speaker } = req ?? {};
   if (typeof text !== "string" || !SILERO_LANGUAGES.includes(lang) || (speaker != null && !/^[a-z0-9_]{1,40}$/.test(speaker))) throw new Error("invalid speech request");
