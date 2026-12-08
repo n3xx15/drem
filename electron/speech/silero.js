@@ -16,7 +16,7 @@ export const UV = {
   entry: "uv-0.13.13.data/scripts/uv.exe",
 };
 export const PYTHON_VERSION = "3.12";
-export const TORCH_SPEC = "torch==2.15.*";
+export const PACKAGES = ["torch==2.15.*", "numpy", "scipy"]; // scipy: required by the v5 model package
 export const MODELS = {
   ru: { file: "v5_ru.pt", url: "https://models.silero.ai/models/tts/ru/v5_ru.pt", required: true, defaultSpeaker: "xenia" },
   uk: { file: "v5_cis_base_nostress.pt", url: "https://models.silero.ai/models/tts/ru/v5_cis_base_nostress.pt", required: false },
@@ -204,7 +204,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         await run(uv, ["venv", path.join(baseDir, "venv"), "--python", PYTHON_VERSION, "--clear"], { env: uvEnv, cwd: baseDir });
         onProgress({ stage: "engine", fraction: 0 });
         await run(uv, ["pip", "install", "--python", python, "--index-url", "https://download.pytorch.org/whl/cpu",
-          "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match", TORCH_SPEC, "numpy"], { env: uvEnv, cwd: baseDir });
+          "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match", ...PACKAGES], { env: uvEnv, cwd: baseDir });
         fs.rmSync(path.join(baseDir, "uv-cache"), { recursive: true, force: true });
       }
 
