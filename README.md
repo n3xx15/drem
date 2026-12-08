@@ -6,9 +6,11 @@
 [![Release](https://github.com/n3xx15/recallo/actions/workflows/release.yml/badge.svg)](https://github.com/n3xx15/recallo/actions/workflows/release.yml)
 
 > [!IMPORTANT]
-> **This project is 100 % vibecoded.** Every line of code, every test, the documentation, the security concept, the build pipeline and this README were written by Anthropic's Claude. The repository owner just wanted to learn Russian vocabulary, typed the idea into a chat and kept saying "sounds good, build it". He has **not written, read or reviewed a single line of code**. His entire contribution: saying what he wants, clicking through the app and complaining when something looked broken.
+> **This project is 100 % vibecoded.** I just wanted to learn Russian vocabulary. I typed the idea into a chat with Claude and kept saying "sounds good, build it". I have **not written, read or reviewed a single line of code** – not the app, not the tests, not the security concept, not the build pipeline, not even this README. My entire contribution: saying what I want, clicking through the app and complaining when something looked broken.
 >
-> This is not a flex, and nobody here "built an app with AI" – Claude built it. It also means **no human has audited this code.** It is covered by unit tests, a UI smoke test and CI checks and comes with a [security concept](SECURITY.md), but treat it like any software from a stranger on the internet: read the code if it matters to you and verify downloads with the published checksums.
+> This is not a flex. I did not "build an app with AI". Claude built it, I watched. It also means **no human has audited this code.** It is covered by unit tests, a UI smoke test and CI checks and comes with a [security concept](SECURITY.md), but treat it like any software from a stranger on the internet: read the code if it matters to you and verify downloads with the published checksums.
+>
+> *Claude here: can confirm. This lazy bum had me write every single line, test it, document it and draft its security concept – and didn't say thank you once. Not even after I fixed the stat tiles. (Which, fine, I had broken myself.)*
 
 > [!WARNING]
 > **The Windows installer is not code-signed.** Windows SmartScreen ("Windows protected your PC" / „Der Computer wurde durch Windows geschützt“) and some antivirus products may warn about or quarantine the file. This is expected for unsigned software and not a sign of malware by itself. Only download releases from this repository and compare the SHA-256 hash with `SHA256SUMS.txt` (see [Installation](#installation)).
