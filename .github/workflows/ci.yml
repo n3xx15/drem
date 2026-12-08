@@ -92,7 +92,7 @@ jobs:
           sha256sum DREM-Setup-*.exe DREM-Claude-Connector-*.mcpb > SHA256SUMS.txt
           cd ..
           npm sbom --sbom-format cyclonedx --omit dev > dist/sbom.cdx.json
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: DREM-${{ steps.version.outputs.version }}
           path: |
