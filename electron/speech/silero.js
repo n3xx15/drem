@@ -108,6 +108,15 @@ function run(cmd, args, { env, cwd, onLine = () => {} }) {
   });
 }
 
+/** Removes files only needed to compile against PyTorch (headers, import libraries, CMake files). */
+function pruneBuildFiles(venv) {
+  const site = path.join(venv, "Lib", "site-packages");
+  if (!fs.existsSync(site)) return;
+  for (const dir of ["torch/include", "torch/share", "torch/lib/cmake"]) fs.rmSync(path.join(site, dir), { recursive: true, force: true });
+  const lib = path.join(site, "torch", "lib");
+  if (fs.existsSync(lib)) for (const f of fs.readdirSync(lib)) if (f.endsWith(".lib")) fs.rmSync(path.join(lib, f), { force: true });
+}
+
 function dirSize(dir) {
   let total = 0;
   const walk = (d) => {
@@ -211,6 +220,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         onProgress({ stage: "engine", fraction: 0 });
         await run(uv, ["pip", "install", "--python", python, "--index-url", "https://download.pytorch.org/whl/cpu",
           "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match", ...PACKAGES], { env: uvEnv, cwd: baseDir });
+        pruneBuildFiles(path.join(baseDir, "venv"));
         downloaded += dirSize(path.join(baseDir, "uv-cache")); // compressed Python and wheels, close to the transfer size
         fs.rmSync(path.join(baseDir, "uv-cache"), { recursive: true, force: true });
       }
