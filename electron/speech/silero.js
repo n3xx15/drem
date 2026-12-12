@@ -197,10 +197,11 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         UV_NO_CONFIG: "1", UV_PYTHON_PREFERENCE: "only-managed", UV_NO_PROGRESS: "1",
       });
 
+      let downloaded = 0;
       if (!pythonPath) {
         onProgress({ stage: "runtime", fraction: 0 });
         const wheel = path.join(baseDir, "uv.whl");
-        await download(UV.url, wheel, { sha256: UV.sha256, onProgress: (f) => onProgress({ stage: "runtime", fraction: f * 0.3 }) });
+        downloaded += (await download(UV.url, wheel, { sha256: UV.sha256, onProgress: (f) => onProgress({ stage: "runtime", fraction: f * 0.3 }) })).bytes;
         const uv = path.join(baseDir, "uv.exe");
         unzipEntry(wheel, UV.entry, uv);
         fs.rmSync(wheel, { force: true });
@@ -210,6 +211,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         onProgress({ stage: "engine", fraction: 0 });
         await run(uv, ["pip", "install", "--python", python, "--index-url", "https://download.pytorch.org/whl/cpu",
           "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match", ...PACKAGES], { env: uvEnv, cwd: baseDir });
+        downloaded += dirSize(path.join(baseDir, "uv-cache")); // compressed Python and wheels, close to the transfer size
         fs.rmSync(path.join(baseDir, "uv-cache"), { recursive: true, force: true });
       }
 
@@ -219,7 +221,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         const dest = path.join(baseDir, "models", model.file);
         try {
           if (!fs.existsSync(dest)) {
-            await download(model.url, dest, { onProgress: (f) => onProgress({ stage: "voices", fraction: f, language: lang }) });
+            downloaded += (await download(model.url, dest, { onProgress: (f) => onProgress({ stage: "voices", fraction: f, language: lang }) })).bytes;
           }
           const { speakers } = await ask({ cmd: "speakers", lang });
           if (!speakers.length) throw new Error("no speakers");
@@ -238,7 +240,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
       if (fs.statSync(testFile).size < 4000) throw new Error("test synthesis produced no audio");
       fs.rmSync(testFile, { force: true });
 
-      const manifest = { engine: "silero", installedAt: new Date().toISOString(), uv: UV.version, python: PYTHON_VERSION, languages, ...(Object.keys(skipped).length ? { skipped } : {}), bytes: dirSize(baseDir) };
+      const manifest = { engine: "silero", installedAt: new Date().toISOString(), uv: UV.version, python: PYTHON_VERSION, languages, ...(Object.keys(skipped).length ? { skipped } : {}), downloaded, bytes: dirSize(baseDir) };
       fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2));
       return manifest;
     })();
