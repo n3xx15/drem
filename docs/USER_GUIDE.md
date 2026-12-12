@@ -63,7 +63,7 @@ DREM reads aloud with the voices installed in Windows. For Russian and Ukrainian
 
 *Einstellungen → Sprachausgabe → Neuronale Stimmen* (*Settings → Speech → Neural voices*) → **Installieren**. The dialog lists every server that will be contacted; nothing is downloaded before you confirm.
 
-- One-time download of about 1 GB, takes a few minutes. You can keep studying meanwhile.
+- One-time download of about 450 MB (just under 900 MB on disk), takes a few minutes. You can keep studying meanwhile.
 - Afterwards everything runs offline. Russian uses the voice *xenia* by default; other voices can be chosen per language in the same list as the Windows voices (marked *Neuronal* / *Windows*).
 - The first sentence after starting DREM takes a few seconds while the model loads; repeated sentences are cached.
 - If a neural voice fails, DREM falls back to the Windows voice.
