@@ -206,7 +206,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         UV_NO_CONFIG: "1", UV_PYTHON_PREFERENCE: "only-managed", UV_NO_PROGRESS: "1",
       });
 
-      let downloaded = 0;
+      let downloaded = 0; // own downloads only (uv, models); uv does not report what it fetched
       if (!pythonPath) {
         onProgress({ stage: "runtime", fraction: 0 });
         const wheel = path.join(baseDir, "uv.whl");
@@ -221,7 +221,6 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         await run(uv, ["pip", "install", "--python", python, "--index-url", "https://download.pytorch.org/whl/cpu",
           "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match", ...PACKAGES], { env: uvEnv, cwd: baseDir });
         pruneBuildFiles(path.join(baseDir, "venv"));
-        downloaded += dirSize(path.join(baseDir, "uv-cache")); // compressed Python and wheels, close to the transfer size
         fs.rmSync(path.join(baseDir, "uv-cache"), { recursive: true, force: true });
       }
 

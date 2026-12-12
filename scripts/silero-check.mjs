@@ -26,6 +26,8 @@ const manifest = await silero.install((p) => {
 });
 console.log(JSON.stringify({ ...manifest, languages: Object.fromEntries(Object.entries(manifest.languages).map(([l, v]) => [l, `${v.speakers.length} speakers, default ${v.defaultSpeaker}`])) }, null, 2));
 report();
+for (const f of fs.readdirSync(path.join(baseDir, "models"))) console.log(`  ${(fs.statSync(path.join(baseDir, "models", f)).size / 1024 ** 2).toFixed(0).padStart(5)} MB  models/${f}`);
+for (const d of ["python", "venv", "models"]) { let n = 0; const walk = (x) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const p = path.join(x, e.name); e.isDirectory() ? walk(p) : (n += fs.statSync(p).size); } }; walk(path.join(baseDir, d)); console.log(`  ${(n / 1024 ** 2).toFixed(0).padStart(5)} MB  ${d}/`); }
 if (manifest.skipped) console.warn("::warning::Optional languages skipped:", manifest.skipped);
 
 const samples = { ru: "Я́блоко {{па́дает}} недалеко́ от я́блони.", uk: "Добрий день! Як справи?" };
@@ -41,4 +43,4 @@ const t0 = Date.now();
 await silero.synthesize({ text: "Это второй тест скорости.", lang: "ru" });
 console.log(`warm synthesis: ${Date.now() - t0} ms`);
 await silero.uninstall();
-console.log(`downloaded: ${(manifest.downloaded / 1024 ** 2).toFixed(0)} MB, installed: ${(manifest.bytes / 1024 ** 2).toFixed(0)} MB, total ${Math.round((Date.now() - started) / 1000)} s`);
+console.log(`uv + models downloaded: ${(manifest.downloaded / 1024 ** 2).toFixed(0)} MB (plus Python and packages via uv), installed: ${(manifest.bytes / 1024 ** 2).toFixed(0)} MB, total ${Math.round((Date.now() - started) / 1000)} s`);
