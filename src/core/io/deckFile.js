@@ -61,6 +61,7 @@ function parseDeckMeta(raw = {}) {
     description: String(raw.description ?? ""),
     tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
     source: raw.source && typeof raw.source === "object" ? raw.source : undefined,
+    speech: typeof raw.speech === "boolean" ? raw.speech : undefined,
   };
 }
 
@@ -196,6 +197,7 @@ function deckData(library, deck, withProgress) {
       contentLanguage: deck.kind === "general" ? deck.contentLanguage : undefined,
       description: deck.description || undefined,
       tags: deck.tags?.length ? deck.tags : undefined,
+      speech: deck.speech,
       source: deck.source,
     }).filter(([, v]) => v !== undefined)),
     cards: cards.map((c) => ({

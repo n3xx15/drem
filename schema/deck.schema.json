@@ -48,6 +48,7 @@
         },
         "contentLanguage": { "$ref": "#/$defs/languageCode", "description": "For general decks: language the questions are written in." },
         "description": { "type": "string" },
+        "speech": { "type": "boolean", "description": "Read cards aloud. Default: true for language decks, false for general decks." },
         "tags": { "$ref": "#/$defs/stringList" },
         "source": { "$ref": "#/$defs/source" }
       },

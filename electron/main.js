@@ -61,6 +61,9 @@ function serveApp(request) {
 function hardenSession(ses) {
   // Offline by design: every network request leaving the app is cancelled.
   ses.webRequest.onBeforeRequest({ urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*", "ftp://*/*"] }, (_d, cb) => cb({ cancel: true }));
+  // Chromium fetches Hunspell dictionaries from Google outside webRequest (Linux/macOS); spell checking is unused anyway.
+  ses.setSpellCheckerEnabled(false);
+  ses.setSpellCheckerDictionaryDownloadURL("app://drem/no-dictionaries/");
   ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   ses.setPermissionCheckHandler(() => false);
   ses.on("will-download", (e) => e.preventDefault());

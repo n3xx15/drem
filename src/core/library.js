@@ -8,13 +8,14 @@ export function emptyLibrary() {
   return { schemaVersion: SCHEMA_VERSION, settings: withDefaults({}), folders: [], decks: [], cards: [] };
 }
 
-export function createDeck({ name, kind = "language", language = null, contentLanguage = "de", description = "", tags = [], source, externalId, folderId = null }, today = todayIso()) {
+export function createDeck({ name, kind = "language", language = null, contentLanguage = "de", description = "", tags = [], source, externalId, folderId = null, speech }, today = todayIso()) {
   const deck = {
     id: uid(), name: String(name).trim(), kind, folderId,
     language: kind === "language" ? { target: language.target, native: language.native } : null,
     contentLanguage: kind === "language" ? language.native : contentLanguage,
     description, tags, createdAt: today, updatedAt: today,
   };
+  if (typeof speech === "boolean") deck.speech = speech;
   if (source) deck.source = source;
   if (externalId) deck.externalId = externalId;
   return deck;

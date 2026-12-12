@@ -50,7 +50,7 @@ Implemented according to the [Electron security checklist](https://www.electronj
 
 ### 3.2 Network isolation
 
-The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `ftp://` request. The CSP additionally limits `connect-src` to the app itself. There is no update check; updates are installed manually from GitHub releases. The main process makes outgoing requests only for the optional neural-voice download (§3.7).
+The default session cancels every `http://`, `https://`, `ws://`, `wss://` and `ftp://` request. The CSP additionally limits `connect-src` to the app itself. Chromium's spell-checker dictionary download (which bypasses `webRequest`) is disabled. There is no update check; updates are installed manually from GitHub releases. The main process makes outgoing requests only for the optional neural-voice download (§3.7).
 
 ### 3.3 IPC boundary
 

@@ -31,6 +31,7 @@ DREM imports and exports decks as JSON (`drem.deck`), several decks as a bundle 
 | `language.target` | for `language` | Language being learned (ISO 639-1). |
 | `language.native` | for `language` | Language of translations and explanations. |
 | `contentLanguage` | for `general` | Language the questions are written in (default `de`). |
+| `speech` | no | `true`/`false`: read cards aloud. Default: `true` for `language`, `false` for `general` decks. |
 | `description`, `tags` | no | Free text / list of strings. |
 | `source` | no | Provenance: `{ "generator": "ai" \| "human" \| "mixed", "model": "…", "author": "…", "url": "…", "note": "…" }`. |
 

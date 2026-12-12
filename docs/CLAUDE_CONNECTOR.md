@@ -53,7 +53,7 @@ You can also drop deck files (`*.json`) into the inbox yourself; *Einstellungen 
 | `drem_update_cards` | inbox (change) | Edit fields of cards (only the given fields change, progress kept) |
 | `drem_set_progress` | inbox (change) | Set phase 1–6 and/or due date, reset to new, pause/resume |
 | `drem_delete_cards` | inbox (change) | Delete cards with their progress (marked destructive, backup first) |
-| `drem_update_deck` | inbox (change) | Rename a deck, change its description, move it into a folder path |
+| `drem_update_deck` | inbox (change) | Rename a deck, change its description, move it into a folder path, switch speech output on or off |
 
 Limits: 1000 new cards or 2000 changes per call. Changes are checked against your current library before they are queued, so Claude learns immediately about unknown cards or invalid values. If cards are invalid, nothing is queued; Claude gets the reasons and can fix them (or explicitly queue only the valid ones).
 

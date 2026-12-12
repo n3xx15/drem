@@ -54,7 +54,8 @@ DREM reads aloud with the voices installed in Windows. For Russian and Ukrainian
 
 - Click the speaker button next to a term, an example sentence or the solution, or press **Ctrl+Space** while studying.
 - After answering, the solution is read once automatically (for gap texts the complete sentence). Turn this off in the settings.
-- Only the target language is read in language decks; your own language stays silent. General decks read their content language.
+- Only the target language is read in language decks; your own language stays silent.
+- **Per deck:** *Kartei bearbeiten → Vorlesen* (*Edit deck → Read aloud*). Language decks are read aloud by default, general decks (e.g. cyber security) are not – switch it on if a general deck is about language.
 - Windows voices: stress marks (вода́) are removed before reading because they pronounce better without them – the card still shows them. Neural voices use the stress marks to put the stress where the card says.
 - **No speaker button?** The voice for that language is missing. In Windows: *Settings → Time & language → Language & region → add the language* and select *Text-to-speech*, then restart DREM. Settings → Speech lists the installed voices, lets you pick one per language and test it.
 
@@ -62,7 +63,7 @@ DREM reads aloud with the voices installed in Windows. For Russian and Ukrainian
 
 *Einstellungen → Sprachausgabe → Neuronale Stimmen* (*Settings → Speech → Neural voices*) → **Installieren**. The dialog lists every server that will be contacted; nothing is downloaded before you confirm.
 
-- One-time download of about 1 GB, takes a few minutes. You can keep studying meanwhile.
+- One-time download of about 450 MB (just under 900 MB on disk), takes a few minutes. You can keep studying meanwhile.
 - Afterwards everything runs offline. Russian uses the voice *xenia* by default; other voices can be chosen per language in the same list as the Windows voices (marked *Neuronal* / *Windows*).
 - The first sentence after starting DREM takes a few seconds while the model loads; repeated sentences are cached.
 - If a neural voice fails, DREM falls back to the Windows voice.

@@ -108,6 +108,15 @@ function run(cmd, args, { env, cwd, onLine = () => {} }) {
   });
 }
 
+/** Removes files only needed to compile against PyTorch (headers, import libraries, CMake files). */
+function pruneBuildFiles(venv) {
+  const site = path.join(venv, "Lib", "site-packages");
+  if (!fs.existsSync(site)) return;
+  for (const dir of ["torch/include", "torch/share", "torch/lib/cmake"]) fs.rmSync(path.join(site, dir), { recursive: true, force: true });
+  const lib = path.join(site, "torch", "lib");
+  if (fs.existsSync(lib)) for (const f of fs.readdirSync(lib)) if (f.endsWith(".lib")) fs.rmSync(path.join(lib, f), { force: true });
+}
+
 function dirSize(dir) {
   let total = 0;
   const walk = (d) => {
@@ -197,10 +206,11 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         UV_NO_CONFIG: "1", UV_PYTHON_PREFERENCE: "only-managed", UV_NO_PROGRESS: "1",
       });
 
+      let downloaded = 0; // own downloads only (uv, models); uv does not report what it fetched
       if (!pythonPath) {
         onProgress({ stage: "runtime", fraction: 0 });
         const wheel = path.join(baseDir, "uv.whl");
-        await download(UV.url, wheel, { sha256: UV.sha256, onProgress: (f) => onProgress({ stage: "runtime", fraction: f * 0.3 }) });
+        downloaded += (await download(UV.url, wheel, { sha256: UV.sha256, onProgress: (f) => onProgress({ stage: "runtime", fraction: f * 0.3 }) })).bytes;
         const uv = path.join(baseDir, "uv.exe");
         unzipEntry(wheel, UV.entry, uv);
         fs.rmSync(wheel, { force: true });
@@ -210,6 +220,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         onProgress({ stage: "engine", fraction: 0 });
         await run(uv, ["pip", "install", "--python", python, "--index-url", "https://download.pytorch.org/whl/cpu",
           "--extra-index-url", "https://pypi.org/simple", "--index-strategy", "unsafe-best-match", ...PACKAGES], { env: uvEnv, cwd: baseDir });
+        pruneBuildFiles(path.join(baseDir, "venv"));
         fs.rmSync(path.join(baseDir, "uv-cache"), { recursive: true, force: true });
       }
 
@@ -219,7 +230,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
         const dest = path.join(baseDir, "models", model.file);
         try {
           if (!fs.existsSync(dest)) {
-            await download(model.url, dest, { onProgress: (f) => onProgress({ stage: "voices", fraction: f, language: lang }) });
+            downloaded += (await download(model.url, dest, { onProgress: (f) => onProgress({ stage: "voices", fraction: f, language: lang }) })).bytes;
           }
           const { speakers } = await ask({ cmd: "speakers", lang });
           if (!speakers.length) throw new Error("no speakers");
@@ -238,7 +249,7 @@ export function createSilero({ baseDir, script, platform = process.platform, pyt
       if (fs.statSync(testFile).size < 4000) throw new Error("test synthesis produced no audio");
       fs.rmSync(testFile, { force: true });
 
-      const manifest = { engine: "silero", installedAt: new Date().toISOString(), uv: UV.version, python: PYTHON_VERSION, languages, ...(Object.keys(skipped).length ? { skipped } : {}), bytes: dirSize(baseDir) };
+      const manifest = { engine: "silero", installedAt: new Date().toISOString(), uv: UV.version, python: PYTHON_VERSION, languages, ...(Object.keys(skipped).length ? { skipped } : {}), downloaded, bytes: dirSize(baseDir) };
       fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2));
       return manifest;
     })();

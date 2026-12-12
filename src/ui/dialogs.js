@@ -9,6 +9,7 @@ import {
   folderById, folderPath, isInside, moveDeck, moveFolder,
 } from "../core/library.js";
 import { setPhase } from "../core/scheduler.js";
+import { deckSpeaks } from "../core/speech.js";
 import { editorFields, fieldHtml, readFields } from "./cardViews.js";
 import { attachPhysicalMapping, createKeyboard } from "./components/keyboard.js";
 import { modal, toast } from "./components/overlay.js";
@@ -66,8 +67,12 @@ export async function editDeck(deck, { folderId = null } = {}) {
     : `<div class="field"><label>${t("deck.language")}</label><div class="muted">${esc(languageInfo)}</div></div>`}
     <div class="field"><label for="dd">${t("deck.description")} <span class="muted">${t("common.optional")}</span></label><textarea class="input" id="dd" rows="2">${esc(d.description ?? "")}</textarea></div>
     <div class="field"><label for="df">${t("folder.label")}</label><select class="input" id="df">${folderOptions(d.folderId)}</select></div>
+    <div class="field"><label class="check"><input type="checkbox" id="dspeech" ${deckSpeaks(d) ? "checked" : ""}> ${t("deck.speech")}</label>
+      <p class="hint">${t("deck.speechHint")}</p></div>
   </div>`);
   let kind = d.kind;
+  let speechTouched = false;
+  $("#dspeech", body).addEventListener("change", () => { speechTouched = true; });
   if (isNew) {
     $("#dkind", body).addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -76,6 +81,7 @@ export async function editDeck(deck, { folderId = null } = {}) {
       body.querySelectorAll("#dkind button").forEach((x) => x.classList.toggle("on", x === b));
       $("#langRow", body).hidden = kind !== "language";
       $("#contentRow", body).hidden = kind === "language";
+      if (!speechTouched) $("#dspeech", body).checked = kind === "language";
     });
   }
   const result = await modal({
@@ -89,7 +95,7 @@ export async function editDeck(deck, { folderId = null } = {}) {
           toast(t("deck.languagesMustDiffer")); return false;
         }
         return {
-          name, description: $("#dd", body).value.trim(), folderId: $("#df", body).value || null,
+          name, description: $("#dd", body).value.trim(), folderId: $("#df", body).value || null, speech: $("#dspeech", body).checked,
           ...(isNew ? { kind, language: { target: $("#dt", body).value, native: $("#dnat", body).value }, contentLanguage: $("#dc", body).value } : {}),
         };
       },
@@ -103,7 +109,7 @@ export async function editDeck(deck, { folderId = null } = {}) {
     store.go("deck", { deckId: created.id, search: "", typeFilter: "" });
     return created;
   }
-  Object.assign(deck, { name: result.name, description: result.description, folderId: result.folderId, updatedAt: today() });
+  Object.assign(deck, { name: result.name, description: result.description, folderId: result.folderId, speech: result.speech, updatedAt: today() });
   store.commit();
   return deck;
 }

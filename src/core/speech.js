@@ -13,12 +13,18 @@ export function speakable(text, lang) {
  * the learner's own language stays silent. General decks speak their content language.
  */
 export function speechFor(text, lang, ctx) {
-  if (!text) return undefined;
+  if (!text || ctx.speaks === false) return undefined;
   if (ctx.isLanguageDeck) return lang === ctx.langs.target ? { text, lang } : undefined;
   return { text, lang: ctx.langs.content };
 }
 
 export const withSpeech = (exercise, speech) => (exercise && speech ? { ...exercise, speech } : exercise);
 
-/** Language for texts shown with a deck (examples, background): target language or content language. */
-export const deckSpeechLang = (deck) => (deck.kind === "language" ? deck.language.target : deck.contentLanguage || "de");
+/** Whether a deck is read aloud: language decks by default, general decks (e.g. cyber security) only when switched on. */
+export const deckSpeaks = (deck) => (typeof deck.speech === "boolean" ? deck.speech : deck.kind === "language");
+
+/** Language for texts shown with a deck (examples, background), or null when the deck is not read aloud. */
+export const deckSpeechLang = (deck) => {
+  if (!deckSpeaks(deck)) return null;
+  return deck.kind === "language" ? deck.language.target : deck.contentLanguage || "de";
+};

@@ -21,6 +21,7 @@ const deckFile = z.object({
     kind: z.enum(["language", "general"]),
     language: z.object({ target: z.string(), native: z.string() }).optional(),
     contentLanguage: z.string().optional(),
+    speech: z.boolean().optional().describe("Read aloud; default true for language decks, false for general decks"),
   }).passthrough(),
   cards,
 }).passthrough().describe("A complete drem.deck file");
@@ -133,9 +134,10 @@ register("drem_delete_cards", {
 }, (a) => tools.deleteCards(a));
 
 register("drem_update_deck", {
-  title: "Rename or move a deck",
-  description: "Renames a deck, changes its description or moves it into a folder path (missing folders are created; [] = top level).",
-  inputSchema: { deck: deckRef, name: z.string().min(1).optional(), description: z.string().optional(), folder: z.array(z.string().min(1)).max(8).optional() },
+  title: "Update a deck",
+  description: "Renames a deck, changes its description, moves it into a folder path (missing folders are created; [] = top level) or switches speech output on or off.",
+  inputSchema: { deck: deckRef, name: z.string().min(1).optional(), description: z.string().optional(), folder: z.array(z.string().min(1)).max(8).optional(),
+    speech: z.boolean().optional().describe("Read cards aloud (useful for language content, rarely for other topics)") },
   annotations: EDIT,
 }, (a) => tools.updateDeck(a));
 
