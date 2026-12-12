@@ -72,6 +72,7 @@ export default {
     languageHint: "The language is permanently bound to the deck and determines the keyboard, spelling rules and the choice of wrong answers.",
     languageFixed: "{target} → {native} (fixed)", generalIn: "General · {language}", description: "Description",
     languagesMustDiffer: "The language to learn and the translation language must differ.",
+    speech: "Read aloud", speechHint: "Terms, example sentences and solutions are read aloud. Rarely needed for topics unrelated to language (e.g. cyber security).",
     keyboard: "Keyboard: {layout}", importInto: "Import into this deck", exportForSharing: "Export (for sharing)",
     resetProgress: "Reset progress", resetTitle: "Reset progress?", resetText: "All cards in “{name}” go back to phase 1.",
     resetConfirm: "Reset", deleteTitle: "Delete deck?",

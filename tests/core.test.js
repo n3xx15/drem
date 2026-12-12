@@ -314,3 +314,31 @@ test("speech: target language only, stress marks removed, cloze read as full sen
   assert.deepEqual(buildExercise(lib, vocab, { rng: () => 0.1 }).speech, { text: "вода́", lang: "ru" });
   assert.deepEqual(buildExercise(lib, cloze, { rng: () => 0.1 }).speech, { text: "Я рад тебя́ ви́деть.", lang: "ru" });
 });
+
+test("speech per deck: general decks stay silent unless switched on", async () => {
+  const { deckSpeaks, deckSpeechLang } = await import("../src/core/speech.js");
+  const { createCard } = await import("../src/core/library.js");
+  const { applyChanges } = await import("../src/core/io/changes.js");
+  const lib = emptyLibrary();
+  const sec = createDeck({ name: "Security", kind: "general", contentLanguage: "de" });
+  const ru = createDeck({ name: "Ru", kind: "language", language: { target: "ru", native: "de" }, speech: false });
+  lib.decks.push(sec, ru);
+  const q = createCard(sec.id, "choice", { question: "Port für HTTPS?", options: ["443", "80"], answer: "443" }, {}, "2026-12-12");
+  const w = createCard(ru.id, "vocab", { term: "вода", translation: "Wasser" }, {}, "2026-12-12");
+  lib.cards.push(q, w);
+
+  assert.equal(deckSpeaks(sec), false);
+  assert.equal(deckSpeechLang(sec), null);
+  assert.equal(buildExercise(lib, q, { rng: () => 0.1 }).speech, undefined);
+  assert.equal(buildExercise(lib, w, { rng: () => 0.1 }).speech, undefined, "language deck switched off");
+
+  sec.speech = true;
+  assert.deepEqual(buildExercise(lib, q, { rng: () => 0.1 }).speech?.lang, "de");
+
+  const exported = JSON.parse(exportDeck(lib, ru, { withProgress: false }).json);
+  assert.equal(exported.deck.speech, false);
+  assert.equal(parseDeckFile(JSON.stringify(exported), "ru.json").deck.speech, false);
+
+  applyChanges(lib, [{ op: "updateDeck", deck: ru.id, speech: true }], lib.settings, "2026-12-12");
+  assert.equal(deckSpeaks(ru), true);
+});

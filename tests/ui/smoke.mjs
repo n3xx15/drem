@@ -83,7 +83,8 @@ const steps = [
   ["sidebar: new menu", `document.querySelector('#sidebar [data-act="new"]').click()`],
   ["create folder", `${menuItem(1)}; document.querySelector('#fn').value = 'Folder'; document.querySelector('.modal-foot .btn.primary').click()`],
   ["new deck dialog", `document.querySelector('#sidebar [data-act="new"]').click(); ${menuItem(0)}`],
-  ["deck dialog: general kind", `document.querySelector('#dkind [data-v="general"]').click()`],
+  ["deck dialog: general kind", `document.querySelector('#dkind [data-v="general"]').click();
+    if (document.querySelector('#dspeech').checked) throw new Error('general decks must not be read aloud by default');`],
   ["deck dialog: create", `document.querySelector('#dn').value = 'Smoke'; document.querySelector('.modal-foot .btn.primary').click()`],
   ["card editor", `document.querySelector('[data-act="add"]').click()`],
   ["card editor: change type", `const s = document.querySelector('#ctype'); s.value = 'concept'; s.dispatchEvent(new Event('change'))`],

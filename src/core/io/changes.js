@@ -85,6 +85,7 @@ function plan(library, op, settings, today) {
         run: () => {
           d.name = name;
           if (op.description !== undefined) d.description = String(op.description);
+          if (typeof op.speech === "boolean") d.speech = op.speech;
           if (folder) d.folderId = ensureFolderPath(library, null, folder);
           d.updatedAt = today;
         },

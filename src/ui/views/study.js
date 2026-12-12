@@ -227,7 +227,7 @@ export function renderStudy(main) {
     return;
   }
 
-  const targetLang = deck.kind === "language" ? deck.language.target : null;
+  const targetLang = deck.kind === "language" ? deckSpeechLang(deck) : null;
   let html = meta + promptHtml(ex.prompt, targetLang) + `<div class="q-instruction">${esc(instruction(ex))}</div>`;
   if (ex.mode === "choice") {
     html += `<div class="options ${ex.multi ? "multi" : ""}">${ex.options.map((o, i) => {

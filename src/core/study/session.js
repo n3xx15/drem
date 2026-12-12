@@ -3,6 +3,7 @@ import { today as todayIso } from "../dates.js";
 import { activeCards, compatibleDeckIds, deckById, deckLanguages } from "../library.js";
 import { shuffle } from "../random.js";
 import { applyResult, isDue } from "../scheduler.js";
+import { deckSpeaks } from "../speech.js";
 import { graphemes, matchesAnswer, withoutMarks } from "../text.js";
 
 /** Cards for a study round, most overdue first, then shuffled. */
@@ -27,6 +28,7 @@ export function buildExercise(library, card, { isRepeat = false, rng = Math.rand
     card, deck, settings, rng, isRepeat,
     langs: deckLanguages(deck),
     isLanguageDeck: deck.kind === "language",
+    speaks: deckSpeaks(deck),
     choicePhase: card.progress.phase <= settings.choiceUntilPhase,
     pool: (select) => others.map(select).filter((v) => typeof v === "string" && v.trim()),
   };

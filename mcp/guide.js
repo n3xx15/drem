@@ -7,7 +7,7 @@ Deck (drem_create_deck "file"):
             "kind": "language", "language": { "target": "ru", "native": "de" },
             "source": { "generator": "ai", "model": "<your model name>" } },
   "cards": [ ... ] }
-- kind "language": learning a language; vocab cards allowed. kind "general": any other topic; set "contentLanguage" (e.g. "de") instead of "language"; no vocab cards.
+- kind "language": learning a language; vocab cards allowed. kind "general": any other topic; set "contentLanguage" (e.g. "de") instead of "language"; no vocab cards. General decks are not read aloud unless "speech": true is set (only useful when the content is about a language).
 - Before creating, call drem_list_library: reuse an existing deck (drem_add_cards) instead of creating a near-duplicate.
 
 Cards (every card needs a unique, stable "id", e.g. "voda", "cloze-rad", "sec-012"; re-sending an id updates that card and keeps the learner's progress):

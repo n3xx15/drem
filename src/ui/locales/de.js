@@ -72,6 +72,7 @@ export default {
     languageHint: "Die Sprache ist fest an die Kartei gebunden und bestimmt Tastatur, Schreibregeln und die Auswahl falscher Antworten.",
     languageFixed: "{target} → {native} (fest)", generalIn: "Allgemein · {language}", description: "Beschreibung",
     languagesMustDiffer: "Lernsprache und Übersetzungssprache müssen sich unterscheiden.",
+    speech: "Vorlesen", speechHint: "Begriffe, Beispielsätze und Lösungen werden vorgelesen. Bei Themen ohne Sprachbezug (z. B. IT-Sicherheit) meist nicht nötig.",
     keyboard: "Tastatur: {layout}", importInto: "In diese Kartei importieren", exportForSharing: "Exportieren (zum Teilen)",
     resetProgress: "Lernstand zurücksetzen", resetTitle: "Lernstand zurücksetzen?", resetText: "Alle Karten in „{name}“ kommen zurück in Phase 1.",
     resetConfirm: "Zurücksetzen", deleteTitle: "Kartei löschen?",

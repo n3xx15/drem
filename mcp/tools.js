@@ -5,6 +5,7 @@ import { applyChanges, CHANGES_FORMAT, CHANGES_FORMAT_VERSION, MAX_OPERATIONS } 
 import { parseImportFile } from "../src/core/io/deckFile.js";
 import { languages } from "../src/core/languages/index.js";
 import { cardsOf, deckById, folderPath, stats } from "../src/core/library.js";
+import { deckSpeaks } from "../src/core/speech.js";
 import { AUTHORING_GUIDE } from "./guide.js";
 
 export const MAX_CARDS_PER_CALL = 1000;
@@ -56,6 +57,7 @@ function deckInfo(library, deck) {
     kind: deck.kind,
     language: deck.language ?? undefined,
     contentLanguage: deck.kind === "general" ? deck.contentLanguage : undefined,
+    speech: deckSpeaks(deck),
     folder: folderPath(library, deck.folderId).map((f) => f.name),
     cards: s.total,
     due: s.due,
@@ -255,9 +257,9 @@ export function createTools(data, { schema } = {}) {
       return queueChanges((library) => refs.map((r) => ({ op: "deleteCard", card: resolveCard(library, r) })), "delete");
     },
 
-    updateDeck({ deck: ref, name, folder, description }) {
-      if (name === undefined && folder === undefined && description === undefined) throw new ToolError("Nothing to change.");
-      return queueChanges((library) => [{ op: "updateDeck", deck: requireDeck(library, ref).id, name, folder, description }], "deck");
+    updateDeck({ deck: ref, name, folder, description, speech }) {
+      if (name === undefined && folder === undefined && description === undefined && speech === undefined) throw new ToolError("Nothing to change.");
+      return queueChanges((library) => [{ op: "updateDeck", deck: requireDeck(library, ref).id, name, folder, description, speech }], "deck");
     },
 
     addCards({ deck: ref, cards, skipInvalid = false }) {
