@@ -35,6 +35,18 @@ export default {
     emptyTitle: "Noch keine Karteien",
     emptyText: "Lege eine Kartei an oder importiere eine Datei – zum Beispiel eine, die eine KI für dich erstellt hat.",
   },
+  playbook: {
+    situation: "Lage", yourMove: "Dein nächster Schritt?", fillGap: "Ergänze die Lücke.", chooseMove: "Welcher Schritt ist jetzt richtig?",
+    chooseAll: "Wähle alle zutreffenden aus.", orderInstruction: "Bring die Schritte in die richtige Reihenfolge (Zifferntasten, Rücktaste entfernt).",
+    orderAll: "Bitte alle Schritte einordnen.", orderEmpty: "Noch nichts eingeordnet – klicke unten die Schritte in der richtigen Reihenfolge an.",
+    yourOrder: "Deine Reihenfolge", toPlace: "Noch einzuordnen", unpick: "Wieder herausnehmen", reset: "Zurücksetzen",
+    outcome: "Ergebnis:", why: "Warum:", checkedAnswer: "Geprüfte Antwort", next: "Danach", tools: "Werkzeuge ({count})",
+    step: "Schritt {n} von {total}", chainPassed: "Szenario bestanden", chainFailed: "Szenario nicht bestanden",
+    chainScore: "{right} von {total} Schritten richtig – bestanden ist es nur, wenn alle sitzen.",
+    nodeId: "Kennung (id)", nodeIdHint: "Damit verweisen andere Knoten und Szenarien auf diese Karte. Leer = aus dem Titel.",
+    locked: "Gesperrt, bis alle Knoten Phase 3 erreicht haben", missingNode: "Knoten „{id}“ fehlt",
+    outline: "Ablauf", noStage: "Ohne Stufe", scenarios: "Szenarien",
+  },
   study: {
     learn: "Lernen", learnAllDue: "Alle fälligen lernen", learnFolder: "Ordner lernen", learnCount: "Lernen ({count})",
     practice: "Frei üben", nothingDue: "Nichts fällig", nothingDueToday: "Heute ist nichts fällig. 🎉",
@@ -96,7 +108,7 @@ export default {
     noResults: "Keine Treffer.", emptyDeck: "Diese Kartei enthält noch keine Karten.",
     deleteTitle: "Karte löschen?", deleteText: "„{name}“ wird endgültig gelöscht.", deleted: "Karte gelöscht",
   },
-  cardType: { vocab: "Vokabel", choice: "Auswahlfrage", text: "Frage & Antwort", cloze: "Lückentext", concept: "Regel / Konzept" },
+  cardType: { vocab: "Vokabel", choice: "Auswahlfrage", text: "Frage & Antwort", cloze: "Lückentext", concept: "Regel / Konzept", decision: "Entscheidung", scenario: "Szenario" },
   concept: { caution: "Achtung:" },
   editor: {
     vocab: {
@@ -112,6 +124,15 @@ export default {
     cloze: {
       text: "Satz mit Lücke", textHint: "Die Lücke in doppelte geschweifte Klammern setzen: Я {{рад}}.",
       translation: "Übersetzung", hint: "Hinweis", options: "Auswahl für Multiple Choice (eine pro Zeile)", explanation: "Erklärung",
+    },
+    decision: {
+      title: "Titel", stage: "Stufe", stageHint: "Kurze Kennung, z. B. recon oder enumeration. Die Stufen der Kartei legen Reihenfolge und Namen fest.",
+      state: "Lage (Auslöser)", stateHint: "Was siehst du? Daraus soll die Entscheidung folgen.", decision: "Entscheidung", rationale: "Begründung",
+      answer: "Prüfbare Antwort (JSON)", answerHint: '{"type": "token", "canonical": "…", "accept": ["…"]} – oder cloze, multiselect, ordering',
+      tools: "Werkzeuge (JSON, nur Referenz)", toolsHint: '[{"name": "…", "example": "…"}]', parent: "Übergeordneter Knoten (id)", next: "Folgeknoten (ids, eine pro Zeile)",
+    },
+    scenario: {
+      title: "Name", target: "Zielsystem", entry: "Ausgangslage", steps: "Schritte (JSON)", stepsHint: '[{"node": "id", "outcome": "Was dabei herauskommt"}]',
     },
     concept: {
       title: "Titel", topic: "Thema", statement: "Kernaussage", explanation: "Erklärung", caution: "Achtung",
@@ -247,7 +268,9 @@ export default {
     required: "„{field}“ fehlt.", minOptions: "Es werden mindestens 2 Antwortmöglichkeiten benötigt.",
     answerNotOption: "Die Antwort „{answer}“ ist keine der Antwortmöglichkeiten.",
     clozeGap: "Der Text braucht genau eine Lücke in {{doppelten geschweiften Klammern}}.",
-    conceptTitle: "Titel oder Kernaussage fehlt.", unknownExerciseType: "Unbekannter Übungstyp „{type}“.",
+    conceptTitle: "Titel oder Kernaussage fehlt.",
+    decisionStage: "„stage“ muss eine kurze Kennung sein (Buchstaben, Ziffern, - _ .), nicht „{stage}“.", unknownStage: "Die Stufe „{stage}“ ist in der Kartei nicht definiert ({stages}).", decisionAnswer: "„answer“ braucht einen „type“: {types}.",
+    orderingCorrect: "„correct“ muss jede Position genau einmal enthalten.", scenarioNode: "Ein Schritt verweist auf den unbekannten Knoten „{node}“.", unknownExerciseType: "Unbekannter Übungstyp „{type}“.",
     unknownType: "Unbekannter Kartentyp „{type}“.", missingType: "Der Kartentyp („type“) fehlt.", notObject: "Die Karte ist kein Objekt.",
     operationPrefix: "Änderung {n}:", noOperations: "Die Datei enthält keine Änderungen.", tooManyOperations: "Höchstens {max} Änderungen pro Datei.",
     invalidPhase: "Die Phase muss zwischen 1 und {max} liegen.", invalidDue: "Ungültiges Fälligkeitsdatum „{due}“.",

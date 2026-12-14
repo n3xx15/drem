@@ -70,6 +70,21 @@ Rules:
 - Facts must be current and verifiable; if unsure, leave the card out.
 ```
 
+## Prompt template – playbook (procedures)
+
+```text
+Create a DREM playbook as JSON following schema/deck.schema.json (format "drem.deck", version 1).
+Topic: <e.g. "Windows Active Directory – from domain user to domain admin">. Language: <e.g. German>.
+- General deck ("kind": "general") with "stages" in the order of the procedure, each { "id", "label" }.
+- 15–30 "decision" cards. Each is one decision at one situation: "state" = what the learner sees,
+  "decision" = the right move in words (tool-independent), "rationale" = why.
+- "answer" is graded strictly without fuzzy matching: prefer "token" with a short canonical term and
+  generous "accept" synonyms; use "multiselect" or "ordering" where the move is a set or a sequence.
+  Never ask for tool syntax; put commands into "tools" (reference only).
+- Link nodes with "parent" / "next" using their ids.
+- 2–4 "scenario" cards: realistic target archetypes, each step names a node and a fixed "outcome".
+```
+
 ## Updating an existing deck with AI
 
 ```text

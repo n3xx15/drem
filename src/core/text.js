@@ -15,7 +15,9 @@ function fold(s, foldings) {
 /** Normalizes text for comparison according to the language's rules and the matching settings. */
 export function normalize(text, langCode, { ignoreCase = true, ignoreMarks = true } = {}) {
   const lang = getLanguage(langCode);
-  let s = String(text ?? "").normalize("NFC");
+  let s = String(text ?? "").normalize("NFC")
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/^\s*["'\u201C\u201D\u201E\u2018\u2019\u201A\u00AB\u00BB`]+|["'\u201C\u201D\u201E\u2018\u2019\u201A\u00AB\u00BB`]+\s*$/g, "");
   if (ignoreMarks && lang) s = fold(stripMarks(s, lang.marks), lang.foldings);
   s = s.replace(/\s+/g, " ").trim().replace(/^[.!?;:,]+|[.!?;:,]+$/g, "").trim();
   return ignoreCase ? s.toLocaleLowerCase() : s;

@@ -1,6 +1,7 @@
 import { SCHEMA_VERSION } from "./app.js";
 import { today as todayIso } from "./dates.js";
 import { uid } from "./random.js";
+import { scenarioUnlocked } from "./cardTypes/scenario.js";
 import { isDue, newProgress } from "./scheduler.js";
 import { PHASES, withDefaults } from "./settings.js";
 
@@ -8,7 +9,7 @@ export function emptyLibrary() {
   return { schemaVersion: SCHEMA_VERSION, settings: withDefaults({}), folders: [], decks: [], cards: [] };
 }
 
-export function createDeck({ name, kind = "language", language = null, contentLanguage = "de", description = "", tags = [], source, externalId, folderId = null, speech }, today = todayIso()) {
+export function createDeck({ name, kind = "language", language = null, contentLanguage = "de", description = "", tags = [], source, externalId, folderId = null, speech, stages }, today = todayIso()) {
   const deck = {
     id: uid(), name: String(name).trim(), kind, folderId,
     language: kind === "language" ? { target: language.target, native: language.native } : null,
@@ -16,6 +17,7 @@ export function createDeck({ name, kind = "language", language = null, contentLa
     description, tags, createdAt: today, updatedAt: today,
   };
   if (typeof speech === "boolean") deck.speech = speech;
+  if (stages?.length) deck.stages = stages;
   if (source) deck.source = source;
   if (externalId) deck.externalId = externalId;
   return deck;
@@ -69,7 +71,7 @@ export function stats(library, scope, today = todayIso()) {
     const p = phases[c.progress.phase - 1];
     p.total++;
     byType[c.type] = (byType[c.type] ?? 0) + 1;
-    if (isDue(c.progress, today)) p.due++;
+    if (isDue(c.progress, today) && (c.type !== "scenario" || scenarioUnlocked(c, library.cards))) p.due++;
     else if (c.progress.due && (!next || c.progress.due < next)) next = c.progress.due;
   }
   return {

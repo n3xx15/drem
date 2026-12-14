@@ -1,14 +1,16 @@
 import { getCardType } from "../cardTypes/index.js";
+import { scenarioUnlocked } from "../cardTypes/scenario.js";
 import { today as todayIso } from "../dates.js";
 import { activeCards, compatibleDeckIds, deckById, deckLanguages } from "../library.js";
 import { shuffle } from "../random.js";
 import { applyResult, isDue } from "../scheduler.js";
 import { deckSpeaks } from "../speech.js";
-import { graphemes, matchesAnswer, withoutMarks } from "../text.js";
+import { graphemes, withoutMarks } from "../text.js";
+import { getGrader } from "./grading.js";
 
 /** Cards for a study round, most overdue first, then shuffled. */
 export function dueCards(library, deckId, { practice = false, today = todayIso(), rng = Math.random } = {}) {
-  let cards = activeCards(library, deckId);
+  let cards = activeCards(library, deckId).filter((c) => c.type !== "scenario" || scenarioUnlocked(c, library.cards));
   if (!practice) {
     cards = cards
       .filter((c) => isDue(c.progress, today))
@@ -31,23 +33,14 @@ export function buildExercise(library, card, { isRepeat = false, rng = Math.rand
     speaks: deckSpeaks(deck),
     choicePhase: card.progress.phase <= settings.choiceUntilPhase,
     pool: (select) => others.map(select).filter((v) => typeof v === "string" && v.trim()),
+    nodes: (ids) => ids.map((id) => library.cards.find((o) => o.deckId === card.deckId && o.type === "decision" && o.externalId === id) ?? null),
   };
   return getCardType(card.type).buildExercise(ctx);
 }
 
-/** response: array of option indices (choice), string (write) or boolean (self). */
+/** response: array of option indices (choice), string (write), item indices in chosen order (order) or boolean (self). */
 export function checkResponse(exercise, response, settings) {
-  switch (exercise.mode) {
-    case "choice": {
-      const chosen = [...new Set(response)].sort();
-      const correct = [...exercise.correct].sort();
-      return chosen.length === correct.length && chosen.every((v, i) => v === correct[i]);
-    }
-    case "write":
-      return matchesAnswer(response, exercise.answer, exercise.lang, settings.matching, exercise.accepted);
-    default:
-      return response === true;
-  }
+  return getGrader().grade(exercise, response, settings);
 }
 
 export function recordResult(card, correct, exercise, settings, today = todayIso()) {

@@ -22,6 +22,7 @@ const deckFile = z.object({
     language: z.object({ target: z.string(), native: z.string() }).optional(),
     contentLanguage: z.string().optional(),
     speech: z.boolean().optional().describe("Read aloud; default true for language decks, false for general decks"),
+    stages: z.array(z.union([z.string(), z.object({ id: z.string(), label: z.string().optional() })])).optional().describe("Playbook stages in procedure order"),
   }).passthrough(),
   cards,
 }).passthrough().describe("A complete drem.deck file");

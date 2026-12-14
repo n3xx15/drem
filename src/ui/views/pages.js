@@ -1,10 +1,11 @@
 import { cardTypes, getCardType } from "../../core/cardTypes/index.js";
+import { scenarioUnlocked } from "../../core/cardTypes/scenario.js";
 import { layoutFor } from "../../core/languages/index.js";
 import {
   cardsOf, childFolders, deckById, deckIdsUnder, decksIn, folderById, folderPath, removeDeck, removeFolder, stats,
 } from "../../core/library.js";
 import { newProgress } from "../../core/scheduler.js";
-import { answerSummary, typeChip } from "../cardViews.js";
+import { answerSummary, decisionHtml, stageLabel, typeChip } from "../cardViews.js";
 import { phaseChartHtml, progressStrip, tilesHtml } from "../components/progress.js";
 import { confirmDialog, popupMenu, toast } from "../components/overlay.js";
 import { editCard, editDeck, editFolder, exportDialog, importFlow, moveDialog } from "../dialogs.js";
@@ -165,6 +166,7 @@ export function renderDeck(main) {
         <button class="icon-btn" data-act="more" aria-label="${t("common.moreActions")}">${icon("more")}</button>
       </div></div>
     ${tilesHtml(s)}${phaseChartHtml(s)}
+    ${playbookHtml(deck, all)}
     <div class="section-head"><h2>${t("card.plural")}</h2></div>
     <div class="toolbar">
       <div class="search">${icon("search")}<input class="input" id="search" placeholder="${t("card.search")}" value="${esc(store.view.search)}" aria-label="${t("card.search")}"></div>
@@ -200,9 +202,55 @@ export function renderDeck(main) {
       } },
     ]),
   })[b.dataset.act]?.());
+  main.querySelectorAll("[data-edit-node]").forEach((b) => (b.onclick = () => editCard(deck, lib.cards.find((c) => c.id === b.dataset.editNode))));
   $("#search", main).oninput = (e) => { store.view.search = e.target.value; fillList(main, deck); };
   $("#typeFilter", main)?.addEventListener("change", (e) => { store.view.typeFilter = e.target.value; fillList(main, deck); });
   fillList(main, deck);
+}
+
+/**
+ * Playbook reference: nodes grouped by stage (deck order first), children under their parent,
+ * each expandable with situation, decision, rationale and tools; then the scenarios with their status.
+ */
+function playbookHtml(deck, cards) {
+  const nodes = cards.filter((c) => c.type === "decision");
+  const scenarios = cards.filter((c) => c.type === "scenario");
+  if (!nodes.length && !scenarios.length) return "";
+  const order = [...(deck.stages ?? []).map((st) => st.id)];
+  for (const n of nodes) if (!order.includes(n.content.stage)) order.push(n.content.stage);
+  const byId = new Map(nodes.filter((n) => n.externalId).map((n) => [n.externalId, n]));
+  const nodeHtml = (n, depth, stage) => {
+    const kids = nodes.filter((k) => k.content.parent === n.externalId && k.content.stage === stage && k !== n);
+    return `<li style="--depth:${depth}"><details class="pb-node"><summary>${icon("chevron")}<span class="pb-title">${esc(n.content.title)}</span>
+        ${phaseChip(n.progress.phase)}</summary>
+      <div class="pb-body"><div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(n.content.state)}</div>
+        ${decisionHtml(n.content, deck, (id) => byId.get(id)?.content.title ?? id)}
+        <button class="btn subtle" data-edit-node="${n.id}">${icon("edit")}${t("common.edit")}</button></div></details>
+      ${kids.length ? `<ul class="pb-tree">${kids.map((k) => nodeHtml(k, depth + 1, stage)).join("")}</ul>` : ""}</li>`;
+  };
+  const stages = order.map((stage) => {
+    const inStage = nodes.filter((n) => n.content.stage === stage);
+    if (!inStage.length) return "";
+    const roots = inStage.filter((n) => !inStage.some((p) => p.externalId && p.externalId === n.content.parent && p !== n));
+    return `<div class="pb-stage"><h3>${esc(stageLabel(deck, stage))} <span class="muted small">${inStage.length}</span></h3>
+      <ul class="pb-tree">${roots.map((n) => nodeHtml(n, 0, stage)).join("")}</ul></div>`;
+  }).join("");
+  const scen = scenarios.map((sc) => {
+    const missing = sc.content.steps.filter((st) => !byId.has(st.node)).map((st) => st.node);
+    const locked = !scenarioUnlocked(sc, store.library.cards);
+    return `<li><details class="pb-node"><summary>${icon("chevron")}${icon("scenario")}<span class="pb-title">${esc(sc.content.title)}</span>
+      ${missing.length ? `<span class="chip warn">${icon("warn")}${esc(t("playbook.missingNode", { id: missing[0] }))}</span>`
+        : locked ? `<span class="chip" title="${esc(t("playbook.locked"))}">${icon("pause")}${t("playbook.locked")}</span>` : phaseChip(sc.progress.phase)}</summary>
+      <div class="pb-body"><div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(sc.content.entry)}</div>
+        <ol class="chain-log">${sc.content.steps.map((st) => {
+          const n = byId.get(st.node);
+          return `<li class="${n ? "" : "bad"}"><div><div>${n ? `${esc(n.content.title)} – ${esc(n.content.decision)}` : esc(t("playbook.missingNode", { id: st.node }))}
+            ${n ? ` <span class="muted small">(${t("card.columnPhase")} ${n.progress.phase})</span>` : ""}</div>
+            ${st.outcome ? `<div class="muted small">→ ${esc(st.outcome)}</div>` : ""}</div></li>`;
+        }).join("")}</ol></div></details></li>`;
+  }).join("");
+  return `<div class="section-head"><h2>${t("playbook.outline")}</h2></div>
+    <div class="card playbook">${stages}${scen ? `<div class="pb-stage"><h3>${t("playbook.scenarios")} <span class="muted small">${scenarios.length}</span></h3><ul class="pb-tree">${scen}</ul></div>` : ""}</div>`;
 }
 
 function fillList(main, deck) {

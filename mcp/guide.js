@@ -19,6 +19,20 @@ Cards (every card needs a unique, stable "id", e.g. "voda", "cloze-rad", "sec-01
 - cloze: { "id", "type": "cloze", "text": "Я {{рад}} тебя́ ви́деть.", "translation", "hint", "options": ["рад", "ра́да", "ра́ды"] }  Exactly one {{gap}}; "options" include the right answer.
 - concept (grammar rule or principle): { "id", "type": "concept", "title", "topic", "statement", "explanation", "examples": [...], "caution", "exercises": [ choice/text/cloze objects without "id" ] }
 
+Playbooks (procedures and decision chains, e.g. offensive security, incident response, troubleshooting) – a general deck with:
+- deck "stages": [{ "id": "recon", "label": "Aufklärung" }, ...] in the order of the procedure (free per playbook, domain-neutral).
+- decision: { "id", "type": "decision", "stage": "<stage id>", "title", "state": "<what the learner sees – the trigger>", "decision": "<the right move in words>", "rationale": "<why>",
+    "answer": <checkable answer>, "tools": [{ "name", "example" }], "parent": "<node id>", "next": ["<node id>", ...] }
+  "answer" is checked strictly (no fuzzy matching, no self-assessment), so give generous "accept" synonyms:
+    { "type": "token", "canonical": "Null-Session", "accept": ["null session", "anonymous login", ...] }
+    { "type": "cloze", "text": "… {{gap}} …", "accept": [...] }
+    { "type": "multiselect", "options": [...], "correct": [all right options] }
+    { "type": "ordering", "items": [steps in the correct order] }
+  Phases 1–2 ask the learner to recognise "decision" among other decisions (same stage first), later phases ask for "answer".
+  Answers are about the move, never tool syntax; tools are reference only and are never asked.
+- scenario: { "id", "type": "scenario", "name", "target": { "os": "Linux", "role": "Fileserver" }, "entry_state", "steps": [{ "node": "<decision id>", "outcome": "<fixed result revealed after the step>" }] }
+  Played blind as a chain once all its nodes reached phase 3; passed only if every step is right.
+
 Text conventions: alternatives separated by ";" ("sprechen; reden"), optional parts in parentheses ("(der) Hund").
 Never include "progress". Content must be correct and current; leave out anything you are unsure about.
 Write questions, translations and explanations in the deck's native/content language.`;

@@ -42,6 +42,7 @@ Three layers with one-way dependencies:
 | `cardTypes/` | One module per card type plus shared exercise builders |
 | `library.js` | Library factories, decks, folders, statistics |
 | `study/session.js` | Due cards, building exercises, checking answers, recording results |
+| `study/grading.js` | Grader interface; the deterministic grader is the only implementation |
 | `io/` | Deck/bundle/CSV import and export, legacy format, text decoding |
 | `migrations.js` | Schema migrations of stored data |
 
@@ -78,7 +79,7 @@ export default {
 };
 ```
 
-`buildExercise` receives a context with the card, deck, settings, languages (`target`, `native`, `content`), `choicePhase` (phase ≤ `choiceUntilPhase`), an injectable `rng` (deterministic in tests) and `pool(select)` – candidate values from compatible decks for distractors (same language pair for language decks, same deck for general decks).
+`buildExercise` receives a context with the card, deck, settings, languages (`target`, `native`, `content`), `choicePhase` (phase ≤ `choiceUntilPhase`), an injectable `rng` (deterministic in tests), `pool(select)` – candidate values from compatible decks for distractors (same language pair for language decks, same deck for general decks) – and `nodes(ids)`, which resolves playbook node ids within the deck.
 
 An exercise is one of:
 
@@ -86,10 +87,12 @@ An exercise is one of:
 { mode: "choice", prompt, options, correct: [indices], multi, spelling?: { text, lang } }
 { mode: "write",  prompt, answer, accepted, lang, keyboard, scaffold?: { kind: "letters", tiles } | { kind: "hint", pattern } }
 { mode: "self",   prompt, answer }
-// plus intro: true (show concept first) and exerciseIndex (concept rotation)
+{ mode: "order",  prompt, items (shuffled), answer (correct order), lang }
+{ mode: "chain",  title, target, entry, steps: [{ exercise, node, outcome }] }   // scenario; the UI plays the steps one by one
+// plus intro: true (show concept first), exerciseIndex (concept rotation) and strict: true (playbook: no "typo" override)
 ```
 
-`checkResponse(exercise, response, settings)` evaluates all modes centrally. `spelling` is only a candidate: `needsSpelling(exercise, { correct, isNew }, settings)` decides after the answer whether the spelling practice follows (setting `spelling.when`, words of up to three letters skipped). `scaffoldFor()` adds help to writing exercises in phases up to `scaffoldUntilPhase`. The UI renders exercises generically; only the feedback detail (`ui/cardViews.js`) and the editor fields are type specific.
+`checkResponse(exercise, response, settings)` evaluates all modes centrally through a grader (`study/grading.js`). Grading is an interface so the rule "objective, offline, no self-assessment as signal" lives in one place; the deterministic grader (normalised exact match, set and order comparison) is the only implementation. An external grader – e.g. a language model through the Claude connector – is deliberately out of scope: it would need the network, and DREM stays offline. `spelling` is only a candidate: `needsSpelling(exercise, { correct, isNew }, settings)` decides after the answer whether the spelling practice follows (setting `spelling.when`, words of up to three letters skipped). `scaffoldFor()` adds help to writing exercises in phases up to `scaffoldUntilPhase`. The UI renders exercises generically; only the feedback detail (`ui/cardViews.js`) and the editor fields are type specific.
 
 **Adding a card type:** create `src/core/cardTypes/<type>.js`, register it, add editor fields and a detail renderer in `ui/cardViews.js`, extend the JSON schema and add tests.
 

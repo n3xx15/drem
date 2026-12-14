@@ -1,11 +1,12 @@
 import { getCardType } from "../core/cardTypes/index.js";
 import { answersOf } from "../core/cardTypes/choice.js";
 import { filled } from "../core/cardTypes/cloze.js";
+import { answerText } from "../core/cardTypes/decision.js";
 import { esc, icon } from "./dom.js";
 import { cardTypeLabel, t } from "./i18n.js";
 import { speakButton } from "./speech.js";
 
-export const TYPE_ICONS = { vocab: "vocab", choice: "choice", text: "text", cloze: "cloze", concept: "concept" };
+export const TYPE_ICONS = { vocab: "vocab", choice: "choice", text: "text", cloze: "cloze", concept: "concept", decision: "decision", scenario: "scenario" };
 
 export const typeChip = (type) => `<span class="chip">${icon(TYPE_ICONS[type] ?? "deck")}${esc(cardTypeLabel(type))}</span>`;
 
@@ -28,8 +29,29 @@ export function conceptHtml(c, { showTitle = true, lang } = {}) {
   </div>`;
 }
 
+/** Display name of a playbook stage: the deck's label, otherwise the id itself. */
+export const stageLabel = (deck, id) => deck?.stages?.find((s) => s.id === id)?.label || id || "";
+
+/** Tools are reference only: collapsed, with copyable examples. */
+function toolsHtml(tools = []) {
+  if (!tools.length) return "";
+  return `<details class="tools"><summary>${icon("chevron")}${t("playbook.tools", { count: tools.length })}</summary><ul>${tools.map((x) => `<li>
+    <b>${esc(x.name)}</b>${x.note ? ` <span class="muted">– ${esc(x.note)}</span>` : ""}${x.example ? `<code>${esc(x.example)}</code>` : ""}</li>`).join("")}</ul></details>`;
+}
+
+/** Solution of a playbook node: the move, why, the checked answer and the tools. */
+export function decisionHtml(c, deck, titleOf = (id) => id) {
+  const answer = answerText(c.answer);
+  return `<div class="detail decision">
+    <div class="detail-main">${esc(c.decision)}</div>
+    ${c.rationale ? `<p class="rationale"><b>${t("playbook.why")}</b> ${esc(c.rationale)}</p>` : ""}
+    ${answer !== c.decision ? `<div class="muted small">${t("playbook.checkedAnswer")}: ${esc(answer)}</div>` : ""}
+    ${toolsHtml(c.tools)}
+    ${c.next?.length ? `<div class="muted small">${t("playbook.next")}: ${c.next.map((id) => esc(titleOf(id))).join(", ")}</div>` : ""}</div>`;
+}
+
 /** Background shown after answering, specific to each card type. */
-export function detailHtml(card, lang) {
+export function detailHtml(card, lang, deck, titleOf) {
   const c = card.content;
   switch (card.type) {
     case "vocab":
@@ -40,6 +62,10 @@ export function detailHtml(card, lang) {
         ${c.translation ? `<div class="muted">${esc(c.translation)}</div>` : ""}${c.explanation ? `<p>${esc(c.explanation)}</p>` : ""}</div>`;
     case "concept":
       return conceptHtml(c, { lang });
+    case "decision":
+      return decisionHtml(c, deck, titleOf);
+    case "scenario":
+      return `<div class="detail"><div class="detail-main">${esc(c.entry)}</div><ol class="chain-log">${c.steps.map((s) => `<li><div><div>${esc(s.node)}</div>${s.outcome ? `<div class="muted small">→ ${esc(s.outcome)}</div>` : ""}</div></li>`).join("")}</ol></div>`;
     default:
       return c.explanation ? `<div class="detail"><p>${esc(c.explanation)}</p></div>` : "";
   }
@@ -74,6 +100,23 @@ const FORMS = {
     { key: "hint", kind: "line", optional: true },
     { key: "options", kind: "lines", optional: true },
     { key: "explanation", kind: "area", optional: true },
+  ],
+  decision: [
+    { key: "title", kind: "line", big: true },
+    { key: "stage", kind: "line", hint: true },
+    { key: "state", kind: "area", hint: true },
+    { key: "decision", kind: "area" },
+    { key: "rationale", kind: "area", optional: true },
+    { key: "answer", kind: "json", hint: true },
+    { key: "tools", kind: "json", optional: true, hint: true },
+    { key: "parent", kind: "line", optional: true },
+    { key: "next", kind: "lines", optional: true },
+  ],
+  scenario: [
+    { key: "title", kind: "line", big: true },
+    { key: "target", kind: "line", optional: true },
+    { key: "entry", kind: "area" },
+    { key: "steps", kind: "json", hint: true },
   ],
   concept: [
     { key: "title", kind: "line" },

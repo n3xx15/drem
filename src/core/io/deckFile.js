@@ -1,5 +1,6 @@
 import { BUNDLE_FORMAT, DECK_FORMAT, DECK_FORMAT_VERSION, isFormat } from "../app.js";
 import { getCardType } from "../cardTypes/index.js";
+import { parseStages } from "../cardTypes/decision.js";
 import { AppError, cardError, describeError } from "../errors.js";
 import { isIsoDate, today as todayIso } from "../dates.js";
 import { resolveLanguage } from "../languages/index.js";
@@ -62,6 +63,7 @@ function parseDeckMeta(raw = {}) {
     tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
     source: raw.source && typeof raw.source === "object" ? raw.source : undefined,
     speech: typeof raw.speech === "boolean" ? raw.speech : undefined,
+    stages: parseStages(raw.stages),
   };
 }
 
@@ -121,6 +123,7 @@ function parseDeckData(preParsed, text, filename) {
       const handler = getCardType(type);
       if (!handler) throw type ? cardError("unknownType", { type }) : cardError("missingType");
       const fields = Object.fromEntries(Object.entries(raw).filter(([k]) => !META_KEYS.has(k)));
+      if (NEEDS_ID.has(type) && (raw.id == null || raw.id === "")) throw cardError("required", { type, field: "id" });
       cards.push({
         type,
         content: handler.fromImport(fields),
@@ -134,7 +137,41 @@ function parseDeckData(preParsed, text, filename) {
       errors.push({ index, ...describeError(e) });
     }
   });
-  return { format, deck: parseDeckMeta(rawDeck), cards, errors };
+  const deck = parseDeckMeta(rawDeck);
+  checkStages(deck.stages, cards, errors, rawCards);
+  return { format, deck, cards, errors, warnings: playbookWarnings(cards) };
+}
+
+/** With stages defined in the deck, nodes must use one of them; such nodes move to the errors. */
+function checkStages(stages, cards, errors, rawCards) {
+  if (!stages.length) return;
+  const known = new Set(stages.map((s) => s.id));
+  for (let i = cards.length - 1; i >= 0; i--) {
+    const c = cards[i];
+    if (c.type !== "decision" || known.has(c.content.stage)) continue;
+    const index = rawCards.findIndex((r) => r && String(r.id) === c.externalId);
+    errors.push({ index, ...describeError(cardError("unknownStage", { stage: c.content.stage, stages: [...known].join(", ") })) });
+    cards.splice(i, 1);
+  }
+  errors.sort((a, b) => a.index - b.index);
+}
+
+// Playbook nodes and scenarios point at each other by id, so they need one.
+const NEEDS_ID = new Set(["decision", "scenario"]);
+
+/**
+ * References to node ids that are not in the file. Not an error: the node may already be in the deck
+ * (cards added one by one), but worth showing when a whole playbook is imported.
+ */
+export function playbookWarnings(cards) {
+  const ids = new Set(cards.map((c) => c.externalId).filter(Boolean));
+  const out = [];
+  for (const c of cards) {
+    const refs = c.type === "decision" ? [c.content.parent, ...(c.content.next ?? [])]
+      : c.type === "scenario" ? c.content.steps.map((s) => s.node) : [];
+    for (const ref of refs) if (ref && !ids.has(ref)) out.push({ id: c.externalId, ref });
+  }
+  return out;
 }
 
 const identity = (c) => c.externalId ? `id:${c.externalId}` : c.type === "vocab" ? `vocab:${c.content.term}\u0000${c.content.translation}` : null;
@@ -178,7 +215,10 @@ export function resolveImportDeck(library, meta, fallbackName, today = todayIso(
   const name = meta.name || fallbackName;
   const byName = library.decks.find((d) => d.name === name);
   const found = byId || byName;
-  if (found) return { deck: found, created: false };
+  if (found) {
+    if (meta.stages?.length) found.stages = meta.stages; // a re-imported playbook may add stages
+    return { deck: found, created: false };
+  }
   const deck = createDeck({ ...meta, name }, today);
   library.decks.push(deck);
   return { deck, created: true };
@@ -198,6 +238,7 @@ function deckData(library, deck, withProgress) {
       description: deck.description || undefined,
       tags: deck.tags?.length ? deck.tags : undefined,
       speech: deck.speech,
+      stages: deck.stages?.length ? deck.stages : undefined,
       source: deck.source,
     }).filter(([, v]) => v !== undefined)),
     cards: cards.map((c) => ({

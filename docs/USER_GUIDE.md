@@ -27,7 +27,13 @@ Deck page → **Karte**. Choose the card type; required fields are marked by the
 - **Tip:** your normal keyboard types Cyrillic/Greek directly in answer fields (by key position); the on-screen keyboard mainly shows where the keys are.
 - **Writing** (from phase 3): type the answer, `Enter` checks. *Doch richtig (Tippfehler)* counts a typo as correct; *Weiß ich nicht* reveals the answer.
 - **Concept cards** are shown in full the first time, then one of their exercises is asked.
+- **Playbooks** (decision cards): the situation is shown; in phases 1–2 choose the right move, from phase 3 type the key term, fill a gap, select all that apply or put steps in order (click or press the numbers, `Backspace` takes the last one out). Answers are checked strictly – there is no *Doch richtig* button. After answering you see the move, why, and the tools (click to expand).
+- **Scenarios** come once all their steps have reached phase 3: one situation after another, without titles. After each step the result is revealed; at the end you see which steps were right. It only counts as passed when all were.
 - `Esc` ends the round at any time; answers given so far are saved.
+
+## Playbooks
+
+A deck with decision and scenario cards shows a **Flow** section (*Ablauf*) on the deck page: the nodes grouped by stage, children under their parent, each with situation, move, rationale and tools – a cheat sheet for real work. Scenarios show their steps and whether they are still locked. The easiest way to build a playbook is with Claude through the connector; the format is described in [DECK_FORMAT.md](DECK_FORMAT.md#playbooks-decision-and-scenario).
 
 ## Keyboards
 

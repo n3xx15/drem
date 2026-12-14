@@ -35,6 +35,18 @@ export default {
     emptyTitle: "No decks yet",
     emptyText: "Create a deck or import a file – for example one an AI generated for you.",
   },
+  playbook: {
+    situation: "Situation", yourMove: "Your next move?", fillGap: "Fill in the gap.", chooseMove: "Which move is right now?",
+    chooseAll: "Select all that apply.", orderInstruction: "Put the steps in the right order (number keys, Backspace removes).",
+    orderAll: "Please place all steps.", orderEmpty: "Nothing placed yet – click the steps below in the right order.",
+    yourOrder: "Your order", toPlace: "Still to place", unpick: "Take out again", reset: "Reset",
+    outcome: "Result:", why: "Why:", checkedAnswer: "Checked answer", next: "Next", tools: "Tools ({count})",
+    step: "Step {n} of {total}", chainPassed: "Scenario passed", chainFailed: "Scenario not passed",
+    chainScore: "{right} of {total} steps right – it only counts as passed when all are right.",
+    nodeId: "Identifier (id)", nodeIdHint: "Other nodes and scenarios refer to this card by it. Empty = from the title.",
+    locked: "Locked until all nodes have reached phase 3", missingNode: "Node “{id}” is missing",
+    outline: "Flow", noStage: "No stage", scenarios: "Scenarios",
+  },
   study: {
     learn: "Study", learnAllDue: "Study all due", learnFolder: "Study folder", learnCount: "Study ({count})",
     practice: "Practice", nothingDue: "Nothing due", nothingDueToday: "Nothing is due today. 🎉",
@@ -96,7 +108,7 @@ export default {
     noResults: "No results.", emptyDeck: "This deck has no cards yet.",
     deleteTitle: "Delete card?", deleteText: "“{name}” will be deleted permanently.", deleted: "Card deleted",
   },
-  cardType: { vocab: "Vocabulary", choice: "Multiple choice", text: "Question & answer", cloze: "Gap text", concept: "Rule / concept" },
+  cardType: { vocab: "Vocabulary", choice: "Multiple choice", text: "Question & answer", cloze: "Gap text", concept: "Rule / concept", decision: "Decision", scenario: "Scenario" },
   concept: { caution: "Caution:" },
   editor: {
     vocab: {
@@ -112,6 +124,15 @@ export default {
     cloze: {
       text: "Sentence with a gap", textHint: "Put the gap in double curly braces: Я {{рад}}.",
       translation: "Translation", hint: "Hint", options: "Choices for multiple choice (one per line)", explanation: "Explanation",
+    },
+    decision: {
+      title: "Title", stage: "Stage", stageHint: "Short id, e.g. recon or enumeration. The deck's stages define order and names.",
+      state: "Situation (trigger)", stateHint: "What do you see? The decision should follow from it.", decision: "Decision", rationale: "Rationale",
+      answer: "Checkable answer (JSON)", answerHint: '{"type": "token", "canonical": "…", "accept": ["…"]} – or cloze, multiselect, ordering',
+      tools: "Tools (JSON, reference only)", toolsHint: '[{"name": "…", "example": "…"}]', parent: "Parent node (id)", next: "Next nodes (ids, one per line)",
+    },
+    scenario: {
+      title: "Name", target: "Target system", entry: "Starting situation", steps: "Steps (JSON)", stepsHint: '[{"node": "id", "outcome": "What comes out of it"}]',
     },
     concept: {
       title: "Title", topic: "Topic", statement: "Key statement", explanation: "Explanation", caution: "Caution",
@@ -247,7 +268,9 @@ export default {
     required: "“{field}” is missing.", minOptions: "At least 2 options are required.",
     answerNotOption: "The answer “{answer}” is not one of the options.",
     clozeGap: "The text needs exactly one gap in {{double curly braces}}.",
-    conceptTitle: "Title or key statement is missing.", unknownExerciseType: "Unknown exercise type “{type}”.",
+    conceptTitle: "Title or key statement is missing.",
+    decisionStage: "“stage” must be a short id (letters, digits, - _ .), not “{stage}”.", unknownStage: "Stage “{stage}” is not defined in the deck ({stages}).", decisionAnswer: "“answer” needs a “type”: {types}.",
+    orderingCorrect: "“correct” must contain every position exactly once.", scenarioNode: "A step refers to the unknown node “{node}”.", unknownExerciseType: "Unknown exercise type “{type}”.",
     unknownType: "Unknown card type “{type}”.", missingType: "The card type (“type”) is missing.", notObject: "The card is not an object.",
     operationPrefix: "Change {n}:", noOperations: "The file contains no changes.", tooManyOperations: "At most {max} changes per file.",
     invalidPhase: "The phase must be between 1 and {max}.", invalidDue: "Invalid due date “{due}”.",
