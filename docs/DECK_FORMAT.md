@@ -107,6 +107,70 @@ Exactly one gap in `{{ }}`. Optional `options` for the choice phases (otherwise 
 
 A concept is shown in full the first time it comes up; afterwards one of its `exercises` (types `choice`, `text`, `cloze` with the same fields as the card types) is asked per review, rotating. In language decks, single answers written in the target script are typed with the on-screen keyboard from phase 3 on. Without exercises the learner assesses themselves.
 
+## Playbooks (`decision` and `scenario`)
+
+Playbooks teach *procedures*: the recurring decisions of a method (offensive security, incident response, troubleshooting, …) and how they chain. A playbook is a general deck with two card types. Example: [`examples/offsec-playbook.drem.json`](../examples/offsec-playbook.drem.json).
+
+**Stages** are defined per deck, so playbooks are not tied to one domain:
+
+```json
+"deck": { "id": "offsec", "name": "Offensive security", "kind": "general", "contentLanguage": "en",
+  "stages": [{ "id": "recon", "label": "Reconnaissance" }, { "id": "enumeration", "label": "Enumeration" }, "privesc"] }
+```
+
+`stages` is optional; its order is the order of the outline. When it is given, every node must use one of its ids. A stage id is 1–40 letters, digits, `-`, `_` or `.`.
+
+### `decision`
+
+A node: the right move at a given situation. `id` is required, because other nodes and scenarios refer to it.
+
+```json
+{ "id": "enum-smb-anon", "type": "decision", "stage": "enumeration", "parent": "recon-portscan",
+  "title": "Check SMB without credentials",
+  "state": "Port 445 is open, you have no credentials.",
+  "decision": "Log on anonymously (null session) and list the shares",
+  "rationale": "Misconfigured shares often expose files and user names without logon.",
+  "answer": { "type": "token", "canonical": "null session", "accept": ["anonymous login", "anonymous logon"] },
+  "tools": [{ "name": "smbclient", "example": "smbclient -L //<IP>/ -N" }],
+  "next": ["enum-smb-loot"] }
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `stage` | yes | Stage id (`phase` is accepted as an alias on import). |
+| `title`, `state`, `decision` | yes | Short name, the triggering situation, and the right move in words. |
+| `rationale` | no | Why – shown after answering. |
+| `answer` | yes | Machine-checkable answer, see below. |
+| `tools` | no | `[{ "name", "example", "note" }]` – reference only, never asked. |
+| `parent`, `next`, `seeAlso` | no | Ids of related nodes (outline and "next" hints). |
+
+`answer` types – all graded strictly and offline (no fuzzy matching, no self-assessment, no "typo" override):
+
+| `type` | Fields | Check |
+|---|---|---|
+| `token` | `canonical`, `accept` | typed; exact match after normalisation (case, spaces, surrounding quotes, dash characters) |
+| `cloze` | `text` with one `{{gap}}`, `accept` | gap typed, same matching |
+| `multiselect` | `options`, `correct` | exactly the right set |
+| `ordering` | `items` in the correct order (or `correct` as an index list) | exact order |
+
+Phases 1–2 ask to recognise `decision` among other decisions (same stage first, then other stages); from phase 3 the `answer` is asked. The phase limit follows the setting *Multiple choice*.
+
+### `scenario`
+
+A fixed path through the playbook. Each step names a node and the outcome that is revealed after the step, so the chain stays deterministic.
+
+```json
+{ "id": "scn-linux-smb-01", "type": "scenario", "name": "Linux file server, SMB open",
+  "target": { "os": "Linux", "role": "file server" },
+  "entry_state": "New target, only the IP address is known.",
+  "steps": [
+    { "node": "recon-portscan", "outcome": "Open: 22 (SSH), 139/445 (SMB). No credentials." },
+    { "node": "enum-smb-anon", "outcome": "Null session allowed; share 'backups' is readable." }
+  ] }
+```
+
+A scenario is due only once every node it uses has reached phase 3. It is played blind: the situation is the entry state or the previous outcome, node titles are hidden, every step asks the node's `answer`. A wrong step reveals the solution and the chain continues, but the scenario only counts as passed when every step is right. Scenarios have their own phase; a node is "mastered" when its scenarios reach phase 5–6.
+
 ## Bundles (several decks)
 
 Exported from a folder. Importing recreates the sub-folder structure.

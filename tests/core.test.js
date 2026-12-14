@@ -342,3 +342,84 @@ test("speech per deck: general decks stay silent unless switched on", async () =
   applyChanges(lib, [{ op: "updateDeck", deck: ru.id, speech: true }], lib.settings, "2026-12-12");
   assert.equal(deckSpeaks(ru), true);
 });
+
+test("playbook: decision nodes and scenarios", async () => {
+  const fs = await import("node:fs");
+  const { applyResult } = await import("../src/core/scheduler.js");
+  const { dueCards, checkResponse } = await import("../src/core/study/session.js");
+  const parsed = parseDeckFile(fs.readFileSync(new URL("../examples/offsec-playbook.drem.json", import.meta.url), "utf8"), "p.json");
+  assert.deepEqual(parsed.errors, []);
+  assert.deepEqual(parsed.warnings, []);
+  const lib = emptyLibrary();
+  const load = (day) => importCards(lib, resolveImportDeck(lib, parsed.deck, "P", day).deck.id, parsed.cards, day);
+  load("2026-12-14");
+  assert.deepEqual(lib.decks[0].stages.map((s) => s.id).slice(0, 2), ["recon", "enumeration"]);
+  const node = (id) => lib.cards.find((c) => c.externalId === id);
+  const rng = () => 0.3;
+
+  // Recognition stage: the decision among decisions of the same phase first.
+  const smb = node("enum-smb-anon");
+  const l1 = buildExercise(lib, smb, { rng });
+  assert.equal(l1.mode, "choice");
+  assert.ok(l1.options.includes(smb.content.decision));
+  assert.equal(l1.prompt.text, smb.content.state);
+
+  // Producing stage: strict typed answer with synonyms, quotes and dashes normalised.
+  smb.progress.phase = 3;
+  const l2 = buildExercise(lib, smb, { rng });
+  assert.equal(l2.mode, "write");
+  assert.equal(l2.strict, true);
+  for (const given of ["„Null–Session“", "anonymous login", " null session "]) assert.equal(checkResponse(l2, given, lib.settings), true, given);
+  assert.equal(checkResponse(l2, "null sesion", lib.settings), false, "no fuzzy matching");
+
+  const order = node("privesc-linux-order");
+  order.progress.phase = 3;
+  const ex = buildExercise(lib, order, { rng });
+  assert.equal(ex.mode, "order");
+  assert.notDeepEqual(ex.items, ex.answer);
+  const right = ex.answer.map((a) => ex.items.indexOf(a));
+  assert.equal(checkResponse(ex, right, lib.settings), true);
+  assert.equal(checkResponse(ex, [...right].reverse(), lib.settings), false);
+
+  const loot = node("enum-smb-loot");
+  loot.progress.phase = 4;
+  const multi = buildExercise(lib, loot, { rng });
+  assert.equal(multi.multi, true);
+  assert.equal(checkResponse(multi, multi.correct, lib.settings), true);
+  assert.equal(checkResponse(multi, multi.correct.slice(1), lib.settings), false);
+
+  // Scenario: locked until every node reached phase 3, then a blind chain.
+  const scn = node("scn-linux-smb-01");
+  const due = () => dueCards(lib, null, { today: "2026-12-14" }).map((c) => c.externalId);
+  assert.ok(!due().includes("scn-linux-smb-01"));
+  node("recon-portscan").progress.phase = 3;
+  assert.ok(due().includes("scn-linux-smb-01"));
+  const chain = buildExercise(lib, scn, { rng });
+  assert.equal(chain.mode, "chain");
+  assert.equal(chain.steps.length, 3);
+  assert.equal(chain.steps[0].exercise.prompt.text, scn.content.entry);
+  assert.equal(chain.steps[1].exercise.prompt.text, scn.content.steps[0].outcome);
+  assert.equal(chain.steps[1].exercise.prompt.blind, true);
+  assert.ok(chain.steps.every((s) => s.exercise.mode !== "choice" || s.exercise.multi), "no recognition inside a chain");
+
+  // Export round trip: same content, stages kept.
+  const round = parseDeckFile(exportDeck(lib, lib.decks[0], { withProgress: false }).json, "r.json");
+  assert.deepEqual(round.errors, []);
+  assert.deepEqual(round.deck.stages, lib.decks[0].stages);
+  assert.deepEqual(round.cards.map((c) => c.content), lib.cards.map((c) => c.content));
+
+  // Re-import keeps progress; bad nodes are reported.
+  load("2026-12-15");
+  assert.equal(node("enum-smb-anon").progress.phase, 3);
+  const bad = parseDeckFile(JSON.stringify({ cards: [
+    { type: "decision", phase: "recon", title: "x", state: "s", decision: "d", answer: { type: "token", canonical: "a" } },
+    { type: "decision", id: "a", stage: "hacking", title: "x", state: "s", decision: "d", answer: { type: "token", canonical: "a" } },
+    { type: "decision", id: "b", phase: "recon", title: "x", state: "s", decision: "d", answer: { type: "ordering", items: ["1", "2"], correct: [0, 0] } },
+    { type: "scenario", id: "s", name: "S", entry_state: "e", steps: [{ node: "missing" }] },
+  ], deck: { stages: ["recon", "triage"] } }), "x.json");
+  assert.deepEqual(bad.errors.map((e) => e.code), ["required", "unknownStage", "orderingCorrect"]);
+  const free = parseDeckFile(JSON.stringify({ cards: [{ type: "decision", id: "t1", stage: "triage", title: "Triage", state: "Patient kommt", decision: "Vitalzeichen", answer: { type: "token", canonical: "ABCDE" } }] }), "y.json");
+  assert.deepEqual(free.errors, [], "without deck stages any stage id is fine (domain-neutral)");
+  assert.deepEqual(bad.warnings, [{ id: "s", ref: "missing" }]);
+  void applyResult;
+});

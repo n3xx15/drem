@@ -1,0 +1,87 @@
+{
+  "format": "drem.deck",
+  "version": 1,
+  "deck": {
+    "id": "offsec-methodik",
+    "name": "Offensive-Security-Methodik (Beispiel)",
+    "kind": "general",
+    "contentLanguage": "de",
+    "description": "Werkzeug-unabhängige Vorgehensweise je Phase. Entscheidungen statt Befehle; Tools nur als Referenz.",
+    "tags": ["methodik", "offensive-security", "playbook"],
+    "stages": [
+      { "id": "recon", "label": "Aufklärung" },
+      { "id": "enumeration", "label": "Enumeration" },
+      { "id": "vuln-id", "label": "Schwachstellen finden" },
+      { "id": "exploitation", "label": "Ausnutzung" },
+      { "id": "privesc", "label": "Rechteausweitung" },
+      { "id": "lateral", "label": "Laterale Bewegung" },
+      { "id": "post", "label": "Post-Exploitation" }
+    ]
+  },
+  "cards": [
+    {
+      "type": "decision", "id": "recon-portscan", "stage": "recon",
+      "title": "Angriffsfläche erfassen",
+      "state": "Neues Zielsystem, nur die IP-Adresse ist bekannt.",
+      "decision": "Alle TCP-Ports scannen und Dienste samt Versionen erkennen",
+      "rationale": "Ohne Liste der Dienste gibt es keinen Ansatzpunkt; Versionen grenzen bekannte Schwachstellen ein.",
+      "answer": { "type": "token", "canonical": "Portscan", "accept": ["port scan", "port-scan", "portscan mit versionserkennung", "dienste scannen", "service scan"] },
+      "tools": [
+        { "name": "nmap", "example": "nmap -p- -sV -sC -oA scan <IP>" },
+        { "name": "rustscan", "example": "rustscan -a <IP> -- -sV" }
+      ],
+      "next": ["enum-smb-anon", "enum-web"]
+    },
+    {
+      "type": "decision", "id": "enum-smb-anon", "stage": "enumeration", "parent": "recon-portscan",
+      "title": "SMB ohne Zugangsdaten prüfen",
+      "state": "Port 445 ist offen, Zugangsdaten hast du keine.",
+      "decision": "Anonym (Null-Session) anmelden und die Freigaben auflisten",
+      "rationale": "Falsch konfigurierte Freigaben geben oft ohne Anmeldung Dateien und Benutzernamen preis.",
+      "answer": { "type": "token", "canonical": "Null-Session", "accept": ["null session", "anonyme anmeldung", "anonymous login", "anonymer login", "gastzugang"] },
+      "tools": [
+        { "name": "smbclient", "example": "smbclient -L //<IP>/ -N" },
+        { "name": "netexec", "example": "netexec smb <IP> -u '' -p '' --shares" },
+        { "name": "enum4linux-ng", "example": "enum4linux-ng -A <IP>" }
+      ],
+      "next": ["enum-smb-loot"]
+    },
+    {
+      "type": "decision", "id": "enum-smb-loot", "stage": "enumeration", "parent": "enum-smb-anon",
+      "title": "Lesbare Freigabe auswerten",
+      "state": "Eine Freigabe ist ohne Anmeldung lesbar.",
+      "decision": "Freigabe rekursiv herunterladen und nach Zugangsdaten und Konfigurationsdateien durchsuchen",
+      "rationale": "Backups und Konfigurationen enthalten häufig Passwörter, die an anderer Stelle wiederverwendet werden.",
+      "answer": { "type": "multiselect", "options": ["Konfigurationsdateien", "Backups", "Skripte mit Zugangsdaten", "Dateien sofort löschen"], "correct": ["Konfigurationsdateien", "Backups", "Skripte mit Zugangsdaten"] },
+      "tools": [{ "name": "smbclient", "example": "smbclient //<IP>/<share> -N -c 'recurse; prompt; mget *'" }]
+    },
+    {
+      "type": "decision", "id": "enum-web", "stage": "enumeration", "parent": "recon-portscan",
+      "title": "Webanwendung erkunden",
+      "state": "Port 80 liefert eine Webanwendung.",
+      "decision": "Verzeichnisse und Dateien per Wortliste suchen",
+      "answer": { "type": "cloze", "text": "Versteckte Pfade findet man mit {{Content-Discovery}}.", "accept": ["directory brute force", "verzeichnissuche", "fuzzing", "dirbusting"] },
+      "tools": [{ "name": "ffuf", "example": "ffuf -u http://<IP>/FUZZ -w wordlist.txt" }, { "name": "feroxbuster" }]
+    },
+    {
+      "type": "decision", "id": "privesc-linux-order", "stage": "privesc",
+      "title": "Linux: Rechteausweitung – Reihenfolge",
+      "state": "Du hast eine Shell als normaler Benutzer auf einem Linux-System.",
+      "decision": "Erst einfache Fehlkonfigurationen prüfen, Kernel-Exploits zuletzt",
+      "rationale": "Kernel-Exploits können das System abstürzen lassen; Fehlkonfigurationen sind häufiger und gefahrlos.",
+      "answer": { "type": "ordering", "items": ["sudo -l", "SUID-Dateien", "Cronjobs", "Kernel-Version/Exploit"] },
+      "tools": [{ "name": "linpeas", "example": "./linpeas.sh" }]
+    },
+    {
+      "type": "scenario", "id": "scn-linux-smb-01",
+      "name": "Linux-Fileserver, SMB offen",
+      "target": { "os": "Linux", "role": "Fileserver" },
+      "entry_state": "Neues Ziel, nur die IP-Adresse ist bekannt.",
+      "steps": [
+        { "node": "recon-portscan", "outcome": "Offen: 22 (SSH), 139/445 (SMB). Keine Zugangsdaten." },
+        { "node": "enum-smb-anon", "outcome": "Null-Session erlaubt; Freigabe „backups“ ist lesbar." },
+        { "node": "enum-smb-loot", "outcome": "In backups/app.conf stehen Datenbank-Zugangsdaten." }
+      ]
+    }
+  ]
+}

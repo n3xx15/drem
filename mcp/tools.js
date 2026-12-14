@@ -109,6 +109,7 @@ function validate(file) {
     if (ids.has(c.id)) warnings.push(`Card ${i + 1} repeats the id "${c.id}" of card ${ids.get(c.id) + 1}; the later one wins.`);
     else ids.set(c.id, i);
   });
+  for (const w of d.warnings ?? []) warnings.push(`"${w.id}" refers to "${w.ref}", which is not in this file (fine if that node already exists in the deck).`);
   return { parsed: d, valid: d.cards.length, errors: d.errors.map((e) => ({ card: e.index + 1, message: e.message })), warnings };
 }
 

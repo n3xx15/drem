@@ -19,6 +19,8 @@ import { applyImport, findExisting, importSummary, sameLanguage } from "./import
 import { store } from "./store.js";
 
 const lib = () => store.library;
+const NODE_TYPES = new Set(["decision", "scenario"]);
+const slug = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 const byLabel = (a, b) => a.label.localeCompare(b.label, locale());
 
 function languageOptions(selected) {
@@ -274,7 +276,9 @@ export async function editCard(deck, card = null) {
   const layout = deck.kind === "language" ? layoutFor(langs.target, store.library.settings) : null;
   function renderFields(values = {}) {
     const box = $("#cfields", body);
-    box.innerHTML = editorFields(type).map((f) => fieldHtml(f, values[f.key])).join("");
+    const idField = NODE_TYPES.has(type)
+      ? fieldHtml({ key: "__id", kind: "line", label: t("playbook.nodeId"), hint: t("playbook.nodeIdHint") }, card?.externalId ?? "") : "";
+    box.innerHTML = idField + editorFields(type).map((f) => fieldHtml(f, values[f.key])).join("");
     if (!layout) return;
     for (const f of editorFields(type).filter((x) => x.target)) {
       const input = box.querySelector(`[data-key="${f.key}"]`);
@@ -293,6 +297,15 @@ export async function editCard(deck, card = null) {
   renderFields(card ? getCardType(card.type).toExport(card.content) : {});
   $("#ctype", body)?.addEventListener("change", (e) => { type = e.target.value; renderFields(); });
 
+  /** Playbook cards are referenced by id: keep the given one, else derive one from the title. */
+  const nodeId = (content) => {
+    if (!NODE_TYPES.has(type)) return undefined;
+    const typed = body.querySelector('[data-key="__id"]')?.value.trim();
+    const base = typed || slug(content.title) || "node";
+    let id = base, n = 2;
+    while (lib().cards.some((c) => c !== card && c.deckId === deck.id && c.externalId === id)) id = `${base}-${n++}`;
+    return id;
+  };
   const validate = () => {
     try {
       return getCardType(type).fromImport(readFields(type, body));
@@ -306,7 +319,7 @@ export async function editCard(deck, card = null) {
     { label: t("card.saveAndNext"), primary: true, onClick: () => {
       const content = validate();
       if (!content) return false;
-      lib().cards.push(createCard(deck.id, type, content));
+      lib().cards.push(createCard(deck.id, type, content, { externalId: nodeId(content) }));
       added++;
       store.save();
       toast(t("common.saved"), 1400);
@@ -320,6 +333,7 @@ export async function editCard(deck, card = null) {
       const content = validate();
       if (!content) return false;
       card.content = content;
+      if (NODE_TYPES.has(type)) card.externalId = nodeId(content);
       card.updatedAt = today();
       card.suspended = $("#csusp", body).checked;
       const phase = Number($("#cph", body).value);

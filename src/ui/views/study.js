@@ -3,7 +3,7 @@ import { deckById } from "../../core/library.js";
 import { shuffle } from "../../core/random.js";
 import { buildExercise, checkResponse, dueCards, needsSpelling, recordResult } from "../../core/study/session.js";
 import { compareCopy, normalize } from "../../core/text.js";
-import { conceptHtml, detailHtml } from "../cardViews.js";
+import { conceptHtml, decisionHtml, detailHtml, stageLabel } from "../cardViews.js";
 import { deckSpeechLang } from "../../core/speech.js";
 import { speak, speakButton, stopSpeech } from "../speech.js";
 import { attachPhysicalMapping, createKeyboard, insertText } from "../components/keyboard.js";
@@ -37,9 +37,17 @@ function next() {
   const s = store.session;
   const item = s.queue.shift();
   if (!item) { s.cur = null; s.finished = true; return store.emit(); }
-  const exercise = buildExercise(store.library, item.card, { isRepeat: item.isRepeat });
+  let exercise;
+  try {
+    exercise = buildExercise(store.library, item.card, { isRepeat: item.isRepeat });
+  } catch (e) {
+    console.warn("Card skipped:", e?.message ?? e); // e.g. a scenario whose node was deleted
+    s.total--;
+    return next();
+  }
+  const chain = exercise.mode === "chain" ? { ...exercise, index: 0, results: [], finished: false } : null;
   s.cur = {
-    ...item, exercise,
+    ...item, exercise: chain ? chain.steps[0].exercise : exercise, chain, order: [],
     isNew: !item.isRepeat && item.card.progress.correct + item.card.progress.wrong === 0,
     stage: exercise.intro ? "intro" : "ask",
     selected: new Set(), given: "", verdict: null,
@@ -64,6 +72,7 @@ function answer(response) {
   if (c.stage !== "ask") return;
   const settings = store.library.settings;
   c.verdict = checkResponse(c.exercise, response, settings);
+  if (c.exercise.mode === "order") c.order = [...response];
   if (c.exercise.mode === "choice") {
     c.selected = new Set(response);
     if (needsSpelling(c.exercise, { correct: c.verdict, isNew: c.isNew }, settings)) {
@@ -75,10 +84,25 @@ function answer(response) {
   store.emit();
 }
 
+/** Scenario steps: record the step, then go to the next one or to the chain summary. */
+function chainStep(c, correct) {
+  const ch = c.chain;
+  ch.results.push(correct);
+  if (ch.index < ch.steps.length - 1) {
+    ch.index++;
+    Object.assign(c, { exercise: ch.steps[ch.index].exercise, stage: "ask", selected: new Set(), given: "", order: [], verdict: null });
+  } else {
+    ch.finished = true;
+    c.verdict = ch.results.every(Boolean); // all or nothing; the summary still shows each step
+  }
+  store.emit();
+}
+
 function commit(correct) {
   clearTimer();
   const s = store.session, c = s.cur;
   if (!c || c.stage !== "answered" || !c.spellDone) return;
+  if (c.chain && !c.chain.finished) return chainStep(c, correct);
   c.stage = "done";
   if (!c.isRepeat) {
     s.done++;
@@ -106,7 +130,12 @@ function finishSpelling() {
 
 // ---------------------------------------------------------------- rendering
 
-function promptHtml(p, targetLang) {
+function promptHtml(p, targetLang, deck) {
+  if (p.kind === "situation") {
+    return `<div class="situation"><div class="sit-head"><span class="chip">${esc(stageLabel(deck, p.stage))}</span>${p.title && !p.blind ? `<span class="sit-title">${esc(p.title)}</span>` : ""}</div>
+      <div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(p.text)}</div>
+      ${p.cloze ? `<div class="q-cloze">${esc(p.cloze)}</div>` : ""}</div>`;
+  }
   if (p.kind === "term") {
     return `<div class="q-lang">${esc(languageLabel(p.lang))}</div><div class="q-term" lang="${esc(p.lang)}">${esc(p.text)}${p.lang === targetLang ? speakButton(p.text, p.lang) : ""}</div>
       ${p.reading ? `<div class="q-reading">[${esc(p.reading)}]</div>` : ""}`;
@@ -120,6 +149,12 @@ function promptHtml(p, targetLang) {
 }
 
 function instruction(ex) {
+  if (ex.prompt.kind === "situation") {
+    if (ex.mode === "order") return t("playbook.orderInstruction");
+    if (ex.mode === "choice") return ex.multi ? t("playbook.chooseAll") : t("playbook.chooseMove");
+    return ex.prompt.cloze ? t("playbook.fillGap") : t("playbook.yourMove");
+  }
+  if (ex.mode === "order") return t("playbook.orderInstruction");
   if (ex.mode === "choice") {
     if (ex.multi) return t("study.chooseAll");
     return ex.answerLang ? t("study.chooseIn", { language: languageLabel(ex.answerLang) }) : t("study.choose");
@@ -134,10 +169,11 @@ function instruction(ex) {
 function feedbackHtml(c) {
   const ex = c.exercise;
   if (ex.mode === "self") return "";
-  const correctText = ex.mode === "choice" ? ex.correct.map((i) => ex.options[i]).join(" · ") : ex.answer;
+  const correctText = ex.mode === "choice" ? ex.correct.map((i) => ex.options[i]).join(" · ") : ex.mode === "order" ? ex.answer.join(" → ") : ex.answer;
   return `<div class="feedback ${c.verdict ? "ok" : "bad"}"><div class="fi">${icon(c.verdict ? "check" : "close")}</div><div>
     <div class="ft">${t(c.verdict ? "study.correct" : "study.wrong")}</div>
-    ${!c.verdict || ex.mode === "write" ? `<div class="fs">${esc(correctText)}</div>` : ""}</div>
+    ${!c.verdict || ex.mode === "write" ? `<div class="fs">${esc(correctText)}</div>` : ""}
+    ${c.chain?.steps[c.chain.index].outcome ? `<div class="outcome"><b>${t("playbook.outcome")}</b> ${esc(c.chain.steps[c.chain.index].outcome)}</div>` : ""}</div>
     ${ex.speech ? speakButton(ex.speech.text, ex.speech.lang, "feedback-speak") : ""}</div>`;
 }
 
@@ -227,8 +263,9 @@ export function renderStudy(main) {
     return;
   }
 
+  if (c.chain?.finished) return renderChainSummary(box, meta, c);
   const targetLang = deck.kind === "language" ? deckSpeechLang(deck) : null;
-  let html = meta + promptHtml(ex.prompt, targetLang) + `<div class="q-instruction">${esc(instruction(ex))}</div>`;
+  let html = meta + (c.chain ? chainHeader(c.chain) : "") + promptHtml(ex.prompt, targetLang, deck) + `<div class="q-instruction">${esc(instruction(ex))}</div>`;
   if (ex.mode === "choice") {
     html += `<div class="options ${ex.multi ? "multi" : ""}">${ex.options.map((o, i) => {
       let cls = c.selected.has(i) ? "selected" : "";
@@ -236,6 +273,8 @@ export function renderStudy(main) {
       return `<button class="option ${cls}" data-opt="${i}" ${c.stage === "answered" ? "disabled" : ""} aria-pressed="${c.selected.has(i)}">
         <span class="num">${i + 1}</span><span class="otext">${esc(o)}</span></button>`;
     }).join("")}</div>`;
+  } else if (ex.mode === "order") {
+    html += orderHtml(ex, c);
   } else if (ex.mode === "write") {
     const state = c.stage === "answered" ? (c.verdict ? "ok" : "bad") : "";
     html += `${c.stage === "ask" && ex.scaffold?.kind === "hint" ? scaffoldHtml(ex.scaffold) : ""}
@@ -248,7 +287,8 @@ export function renderStudy(main) {
   if (c.stage === "answered") {
     html += feedbackHtml(c);
     if (ex.mode === "self") html += `<div class="self-answer">${esc(ex.answer)}${ex.speech ? speakButton(ex.speech.text, ex.speech.lang, "small") : ""}</div>`;
-    html += `<div class="detail-wrap">${detailHtml(card, deckSpeechLang(deck))}</div>`;
+    const titleOf = (id) => store.library.cards.find((o) => o.deckId === deck.id && o.externalId === id)?.content.title ?? id;
+    html += `<div class="detail-wrap">${c.chain ? decisionHtml(c.chain.steps[c.chain.index].node, deck, titleOf) : detailHtml(card, deckSpeechLang(deck), deck, titleOf)}</div>`;
     if (c.spelling) html += spellingHtml(c.spelling);
   }
 
@@ -256,13 +296,15 @@ export function renderStudy(main) {
   if (c.stage === "ask") {
     const check = `<button class="btn primary lg" data-act="check">${t("study.check")} <span class="kbd">Enter</span></button>`;
     if (ex.mode === "write") html += `<span class="grow"></span><button class="btn subtle" data-act="unknown">${t("study.dontKnow")}</button>${check}`;
+    else if (ex.mode === "order") html += `<button class="btn subtle" data-act="order-reset" ${c.order.length ? "" : "disabled"}>${t("playbook.reset")}</button><span class="grow"></span><button class="btn subtle" data-act="unknown">${t("study.dontKnow")}</button>${check}`;
     else if (ex.mode === "self") html += `<button class="btn primary lg" data-act="reveal">${t("study.reveal")} <span class="kbd">Enter</span></button>`;
     else if (ex.multi) html += `<span class="grow"></span>${check}`;
     else html += `<span class="muted small">${t("study.numberKeys", { max: ex.options.length })}</span>`;
   } else if (ex.mode === "self") {
     html += `<span class="grow"></span><button class="btn lg" data-act="no">${t("study.didNotKnow")} <span class="kbd">2</span></button><button class="btn primary lg" data-act="yes">${t("study.knew")} <span class="kbd">1</span></button>`;
   } else {
-    if (!c.verdict && ex.mode === "write" && c.given.trim()) html += `<button class="btn subtle" data-act="override">${t("study.typoCorrect")}</button>`;
+    // Strict (playbook) answers are graded objectively only, so there is no "I was right" override.
+    if (!c.verdict && !ex.strict && ex.mode === "write" && c.given.trim()) html += `<button class="btn subtle" data-act="override">${t("study.typoCorrect")}</button>`;
     html += `<span class="grow"></span><button class="btn primary lg" data-act="next" ${c.spellDone ? "" : "disabled"}>${t("study.next")} <span class="kbd">Enter</span></button>`;
   }
   html += `</div>`;
@@ -308,8 +350,15 @@ function bindCard(box, c, deck) {
     c.selected.has(i) ? c.selected.delete(i) : c.selected.add(i);
     store.emit();
   }));
-  act("check", () => (ex.mode === "write" ? checkWritten() : c.selected.size ? answer([...c.selected]) : toast(t("study.selectAtLeastOne"))));
-  act("unknown", () => { c.given = ""; answer(""); });
+  act("check", () => {
+    if (ex.mode === "write") return checkWritten();
+    if (ex.mode === "order") return checkOrder();
+    return c.selected.size ? answer([...c.selected]) : toast(t("study.selectAtLeastOne"));
+  });
+  act("unknown", () => { c.given = ""; answer(ex.mode === "order" ? [] : ""); });
+  act("order-reset", () => { c.order = []; store.emit(); });
+  box.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => pickOrder(Number(b.dataset.pick))));
+  box.querySelectorAll("[data-unpick]").forEach((b) => (b.onclick = () => { c.order.splice(Number(b.dataset.unpick), 1); store.emit(); }));
   act("reveal", () => { c.stage = "answered"; store.emit(); });
   act("yes", () => commit(true));
   act("no", () => commit(false));
@@ -346,6 +395,60 @@ function bindTiles(box, input, ex) {
   });
   input.addEventListener("input", sync);
   sync();
+}
+
+/** Items not placed yet; number keys pick by position in this list. */
+const remaining = (ex, c) => ex.items.map((_, i) => i).filter((i) => !c.order.includes(i));
+
+function pickOrder(i) {
+  const c = store.session.cur;
+  if (c.stage !== "ask" || c.order.includes(i)) return;
+  c.order.push(i);
+  store.emit();
+}
+
+function checkOrder() {
+  const c = store.session.cur;
+  if (c.order.length < c.exercise.items.length) return toast(t("playbook.orderAll"));
+  answer([...c.order]);
+}
+
+function orderHtml(ex, c) {
+  const answered = c.stage === "answered";
+  const picked = c.order.map((i, k) => {
+    const cls = answered ? (normalize(ex.items[i]) === normalize(ex.answer[k]) ? "correct" : "wrong") : "";
+    return `<li><button class="option ${cls}" data-unpick="${k}" ${answered ? "disabled" : ""} title="${esc(t("playbook.unpick"))}">
+      <span class="num">${k + 1}</span><span class="otext">${esc(ex.items[i])}</span></button></li>`;
+  }).join("");
+  const pool = answered ? "" : remaining(ex, c).map((i, j) => `<button class="option" data-pick="${i}">
+      <span class="num">${j + 1}</span><span class="otext">${esc(ex.items[i])}</span></button>`).join("");
+  return `<div class="order-label">${t("playbook.yourOrder")}</div>
+    <ol class="order-picked">${picked || `<li class="order-empty muted small">${t("playbook.orderEmpty")}</li>`}</ol>
+    ${pool ? `<div class="order-label">${t("playbook.toPlace")}</div><div class="options order-pool">${pool}</div>` : ""}`;
+}
+
+/** Scenario title and the steps done so far (with their revealed outcomes). */
+function chainHeader(ch) {
+  const done = ch.steps.slice(0, ch.index).map((st, i) => `<li class="${ch.results[i] ? "ok" : "bad"}">${icon(ch.results[i] ? "check" : "close")}
+    <div><div>${esc(st.node.decision)}</div>${st.outcome ? `<div class="muted small">→ ${esc(st.outcome)}</div>` : ""}</div></li>`).join("");
+  return `<div class="chain-head"><div class="chain-title">${icon("scenario")}${esc(ch.title)}${ch.target ? ` <span class="muted">· ${esc(ch.target)}</span>` : ""}</div>
+    <div class="chain-step muted small">${t("playbook.step", { n: ch.index + 1, total: ch.steps.length })}</div>
+    ${done ? `<ol class="chain-log">${done}</ol>` : ""}</div>`;
+}
+
+function renderChainSummary(box, meta, c) {
+  const ch = c.chain;
+  const right = ch.results.filter(Boolean).length;
+  box.innerHTML = `${meta}<div class="chain-head"><div class="chain-title">${icon("scenario")}${esc(ch.title)}</div></div>
+    <div class="feedback ${c.verdict ? "ok" : "bad"}"><div class="fi">${icon(c.verdict ? "check" : "close")}</div><div>
+      <div class="ft">${t(c.verdict ? "playbook.chainPassed" : "playbook.chainFailed")}</div>
+      <div class="fp">${t("playbook.chainScore", { right, total: ch.steps.length })}</div></div></div>
+    <ol class="chain-log summary">${ch.steps.map((st, i) => `<li class="${ch.results[i] ? "ok" : "bad"}">${icon(ch.results[i] ? "check" : "close")}
+      <div><div><b>${esc(st.node.title)}</b>: ${esc(st.node.decision)}</div>${st.outcome ? `<div class="muted small">→ ${esc(st.outcome)}</div>` : ""}</div></li>`).join("")}</ol>
+    <div class="study-actions"><span class="grow"></span><button class="btn primary lg" data-act="next">${t("study.next")} <span class="kbd">Enter</span></button></div>`;
+  const btn = $("[data-act=next]", box);
+  btn.onclick = () => commit(c.verdict);
+  btn.focus({ preventScroll: true });
 }
 
 function checkWritten() {
@@ -486,6 +589,7 @@ export function studyKeydown(e) {
     if (c.stage === "intro") { c.stage = "ask"; store.emit(); }
     else if (c.stage === "ask") {
       if (ex.mode === "write") checkWritten();
+      else if (ex.mode === "order") checkOrder();
       else if (ex.mode === "self") { c.stage = "answered"; store.emit(); }
       else if (ex.multi && c.selected.size) answer([...c.selected]);
     } else if (c.stage === "answered" && ex.mode !== "self") {
@@ -498,9 +602,18 @@ export function studyKeydown(e) {
     return;
   }
   const inInput = e.target.tagName === "INPUT";
+  if (e.key === "Backspace" && !inInput && c.stage === "ask" && ex.mode === "order" && c.order.length) {
+    e.preventDefault();
+    c.order.pop();
+    store.emit();
+    return;
+  }
   if (/^[1-9]$/.test(e.key) && !inInput) {
     const n = Number(e.key);
-    if (c.stage === "ask" && ex.mode === "choice" && n <= ex.options.length) {
+    if (c.stage === "ask" && ex.mode === "order" && n <= remaining(ex, c).length) {
+      e.preventDefault();
+      pickOrder(remaining(ex, c)[n - 1]);
+    } else if (c.stage === "ask" && ex.mode === "choice" && n <= ex.options.length) {
       e.preventDefault();
       if (ex.multi) { c.selected.has(n - 1) ? c.selected.delete(n - 1) : c.selected.add(n - 1); store.emit(); }
       else answer([n - 1]);

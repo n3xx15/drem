@@ -47,6 +47,11 @@
           }
         },
         "contentLanguage": { "$ref": "#/$defs/languageCode", "description": "For general decks: language the questions are written in." },
+        "stages": {
+          "type": "array",
+          "description": "Playbook stages in the order of the procedure, free per deck. When given, decision cards must use one of these ids.",
+          "items": { "oneOf": [{ "$ref": "#/$defs/stageId" }, { "type": "object", "required": ["id"], "properties": { "id": { "$ref": "#/$defs/stageId" }, "label": { "type": "string" } } }] }
+        },
         "description": { "type": "string" },
         "speech": { "type": "boolean", "description": "Read cards aloud. Default: true for language decks, false for general decks." },
         "tags": { "$ref": "#/$defs/stringList" },
@@ -119,6 +124,16 @@
         "explanation": { "type": "string" }
       }
     },
+    "stageId": { "type": "string", "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N}_.-]{0,39}$" },
+    "decisionAnswer": {
+      "description": "Machine-checkable answer, graded strictly: normalised exact match, no fuzzy matching, no self-assessment.",
+      "oneOf": [
+        { "type": "object", "required": ["type", "canonical"], "properties": { "type": { "const": "token" }, "canonical": { "$ref": "#/$defs/text" }, "accept": { "$ref": "#/$defs/stringList" } } },
+        { "type": "object", "required": ["type", "text"], "properties": { "type": { "const": "cloze" }, "text": { "type": "string", "pattern": "^[^{}]*\\{\\{[^{}]+\\}\\}[^{}]*$" }, "accept": { "$ref": "#/$defs/stringList" } } },
+        { "type": "object", "required": ["type", "options", "correct"], "properties": { "type": { "const": "multiselect" }, "options": { "$ref": "#/$defs/stringList", "minItems": 2 }, "correct": { "$ref": "#/$defs/stringList", "minItems": 1 } } },
+        { "type": "object", "required": ["type", "items"], "properties": { "type": { "const": "ordering" }, "items": { "$ref": "#/$defs/stringList", "minItems": 2, "description": "In the correct order, or give 'correct' as an index list." }, "correct": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } }
+      ]
+    },
     "card": {
       "oneOf": [
         {
@@ -180,6 +195,40 @@
                 ]
               }
             }
+          }
+        },
+        {
+          "title": "decision",
+          "description": "Playbook node: the right move at a given situation. Needs an id.",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }],
+          "type": "object",
+          "required": ["type", "id", "stage", "title", "state", "decision", "answer"],
+          "properties": {
+            "type": { "const": "decision" },
+            "stage": { "$ref": "#/$defs/stageId" },
+            "title": { "$ref": "#/$defs/text" },
+            "state": { "$ref": "#/$defs/text", "description": "The situation that triggers the decision." },
+            "decision": { "$ref": "#/$defs/text", "description": "The right move in words." },
+            "rationale": { "type": "string" },
+            "answer": { "$ref": "#/$defs/decisionAnswer" },
+            "tools": { "type": "array", "description": "Reference only, never asked.", "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "example": { "type": "string" }, "note": { "type": "string" } } } },
+            "parent": { "type": "string" },
+            "next": { "$ref": "#/$defs/stringList" },
+            "seeAlso": { "$ref": "#/$defs/stringList" }
+          }
+        },
+        {
+          "title": "scenario",
+          "description": "Fixed path through a playbook, studied as a blind chain once all its nodes reached phase 3.",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }],
+          "type": "object",
+          "required": ["type", "id", "name", "entry_state", "steps"],
+          "properties": {
+            "type": { "const": "scenario" },
+            "name": { "$ref": "#/$defs/text" },
+            "target": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": { "type": "string" } }] },
+            "entry_state": { "$ref": "#/$defs/text" },
+            "steps": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["node"], "properties": { "node": { "type": "string" }, "outcome": { "type": "string" } } } }
           }
         }
       ]

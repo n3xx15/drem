@@ -203,6 +203,41 @@ writeFileSync(join(inboxDir, "20261207-120004-bad-eeeeee.json"), JSON.stringify(
 ] }));
 await waitFor("inbox: invalid changes rejected as a whole", () => readdirSync(join(inboxDir, "failed")).length === 2
   && libraryCards(smokeDeck.id).find((x) => x.id === smokeCard.id).progress.phase === 4);
+// Playbook: example file, with the ordering node and all scenario nodes past the recognition stage.
+const playbook = JSON.parse(readFileSync(join(root, "examples/offsec-playbook.drem.json"), "utf8"));
+for (const c of playbook.cards) if (c.type === "decision") c.progress = { phase: 3, due: "2026-01-01" };
+writeFileSync(join(inboxDir, "20261207-120005-playbook-ffffff.json"), JSON.stringify(playbook));
+await waitFor("playbook: imported", () => libraryDecks().some((d) => d.externalId === "offsec-methodik"));
+await step("playbook: outline grouped by stage with tools", `[...document.querySelectorAll('#sidebar [data-deck]')].find((b) => b.textContent.includes('Offensive')).click();
+  const stages = [...document.querySelectorAll('.pb-stage h3')].map((h) => h.textContent);
+  if (!/Aufklärung|Recon/i.test(stages[0] ?? '')) throw new Error('stage order: ' + stages.join());
+  if (!document.querySelector('.pb-node details.tools, .pb-node .tools')) throw new Error('tools missing');`);
+// Practice rounds do not change phases, so both steps see the nodes at phase 3.
+await step("playbook: strict typed answer without override", `document.querySelector('[data-act="practice"]').click();
+  for (let i = 0; i < 8 && !document.querySelector('#answer'); i++) {
+    document.querySelector('[data-act="unknown"]')?.click();
+    if (document.querySelector('[data-opt]')) { document.querySelector('[data-opt]').click(); document.querySelector('[data-act="check"]')?.click(); }
+    document.querySelector('[data-act="next"]')?.click();
+  }
+  const input = document.querySelector('#answer');
+  if (!input || !document.querySelector('.situation')) throw new Error('no situation prompt');
+  input.value = 'definitely wrong'; input.dispatchEvent(new Event('input'));
+  document.querySelector('[data-act="check"]').click();
+  if (document.querySelector('[data-act="override"]')) throw new Error('override offered for a strict answer');
+  document.querySelector('[data-act="quit"]').click();`);
+await step("playbook: ordering exercise checks the order", `document.querySelector('[data-act="practice"]').click();
+  for (let i = 0; i < 10 && !document.querySelector('[data-pick]'); i++) {
+    document.querySelector('[data-act="unknown"]')?.click();
+    if (document.querySelector('[data-opt]')) { document.querySelector('[data-opt]').click(); document.querySelector('[data-act="check"]')?.click(); }
+    document.querySelector('[data-act="next"]')?.click();
+  }
+  const picks = [...document.querySelectorAll('[data-pick]')];
+  if (picks.length !== 4) throw new Error('ordering not reached: ' + picks.length);
+  const wanted = ['sudo -l', 'SUID-Dateien', 'Cronjobs', 'Kernel-Version/Exploit'];
+  for (const w of wanted) [...document.querySelectorAll('[data-pick]')].find((b) => b.textContent.includes(w)).click();
+  document.querySelector('[data-act="check"]').click();
+  if (!document.querySelector('.feedback.ok')) throw new Error('correct order not accepted');
+  document.querySelector('[data-act="quit"]').click();`);
 await step("inbox: deck visible in the sidebar", `if (![...document.querySelectorAll('#sidebar [data-deck]')].some((b) => b.textContent.includes('Inbox Smoke'))) throw new Error('missing');`);
 await step("settings: speech voices list local voices only", `document.querySelector('[data-nav="settings"]').click();
   const opts = [...document.querySelectorAll('select[data-voice="ru"] option')].map((o) => o.value);

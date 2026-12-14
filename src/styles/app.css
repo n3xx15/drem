@@ -527,3 +527,48 @@ button.twisty:hover { background: var(--surface-hover); color: var(--text); }
   .settings-nav .nav-item .label { overflow: visible; }
   .settings-version { display: none; }
 }
+
+/* Playbook: situation prompt, ordering, scenario chains, reference outline */
+.situation { margin-top: 4px; }
+.sit-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.sit-title { font-weight: 600; font-size: 15px; }
+.sit-label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+.sit-text { font-size: 19px; line-height: 1.45; margin-top: 2px; }
+.situation .q-cloze { margin-top: 14px; font-size: 18px; }
+.order-picked { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.order-picked .option { width: 100%; }
+.order-empty { padding: 12px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius); }
+.order-pool { margin-top: 12px; }
+.outcome { margin-top: 8px; font-size: 14px; }
+.chain-head { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.chain-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.chain-step { margin-top: 2px; }
+.chain-log { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.chain-log li { display: flex; gap: 8px; align-items: flex-start; }
+.chain-log li > .ic { flex: none; margin-top: 2px; }
+.chain-log li.ok > .ic { color: var(--success); }
+.chain-log li.bad > .ic, .chain-log li.bad { color: var(--danger); }
+.chain-log.summary { font-size: 14px; margin: 16px 0; }
+.detail.decision .rationale { margin: 8px 0 4px; }
+details.tools { margin-top: 10px; }
+details.tools summary, details.pb-node > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; list-style: none; }
+details.tools summary::-webkit-details-marker, details.pb-node > summary::-webkit-details-marker { display: none; }
+details.tools summary .ic, details.pb-node > summary > .ic:first-child { transition: transform .15s; }
+details[open].tools summary .ic, details[open].pb-node > summary > .ic:first-child { transform: rotate(90deg); }
+details.tools ul { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+details.tools code { display: block; margin-top: 2px; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--surface-2, rgba(127,127,127,.12)); font-size: 12px; user-select: all; overflow-x: auto; white-space: pre; }
+.card.playbook { padding: 8px 20px 16px; margin-bottom: 24px; }
+.pb-stage h3 { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 14px 0 6px; }
+.pb-tree { list-style: none; margin: 0; padding: 0; }
+.pb-tree .pb-tree { padding-left: 20px; border-left: 1px solid var(--border); margin-left: 7px; }
+.pb-node > summary { padding: 6px 0; }
+.pb-title { flex: 1; min-width: 0; }
+.pb-body { padding: 4px 0 12px 22px; }
+.pb-body .btn { margin-top: 8px; }
+.chip.warn { color: var(--warn); }
+.pb-body .sit-text { font-size: 15px; }
+.pb-body .detail { margin-top: 8px; }
+.chain-log, .order-picked, .pb-tree { text-align: left; }
+.order-label { margin-top: 16px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); text-align: left; }
+.order-label + .order-picked, .order-label + .order-pool { margin-top: 6px; }
+.order-picked .option:not(.correct):not(.wrong) { border-left: 3px solid var(--accent); }
