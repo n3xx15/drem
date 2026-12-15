@@ -32,6 +32,21 @@ Playbooks (procedures and decision chains, e.g. offensive security, incident res
   Answers are about the move, never tool syntax; tools are reference only and are never asked.
 - scenario: { "id", "type": "scenario", "name", "target": { "os": "Linux", "role": "Fileserver" }, "entry_state", "steps": [{ "node": "<decision id>", "outcome": "<fixed result revealed after the step>" }] }
   Played blind as a chain once all its nodes reached phase 3; passed only if every step is right.
+- Branching scenario (self-contained, always due): { "id", "type": "scenario", "mode": "branching", "name", "entry_state",
+    "nodes": [{ "id", "state", "choices": [{ "text", "correct": true, "outcome", "next": "<node id>" }, { "text", "outcome": "<dead end>" }] }] }
+  Exactly one correct choice per node; a wrong choice shows its outcome, then the right path continues.
+
+Click formats (no typing, exact checks) – usable as "answer" of decision cards and of drill cards. "answer" may be a LIST of formats;
+the Leitner phase picks one (default 1–2: single/oddOneOut, 3–4: multiselect/matching/wordbank/bucketing/token/cloze,
+5–6: ordering/assembly/selectLines; override with "phases": [n, …]):
+  { "type": "single", "options": [...], "correct": "<option>" }            { "type": "oddOneOut", "options": [...], "correct": "<the odd one>" }
+  { "type": "matching", "left": [...], "right": [... may include distractors], "pairs": [[0, 0], [1, 2]] }
+  { "type": "wordbank", "text": "nmap {{1}} {{2}} <IP>", "bank": [...], "gaps": { "1": ["-p-"], "2": ["-sV"] } }
+  { "type": "assembly", "bank": [...], "correct": [pieces in order] }
+  { "type": "bucketing", "buckets": ["Passive", "Active"], "items": [...], "assign": { "<item>": "<bucket>" } }
+  { "type": "selectLines", "artifact": "<tool output>", "correct_lines": [line numbers from 1] }
+- drill: { "id", "type": "drill", "title", "question", "answer": <format or list>, "explanation" } – a stand-alone exercise;
+  unlike decisions it may ask for command syntax (word bank / assembly).
 
 Text conventions: alternatives separated by ";" ("sprechen; reden"), optional parts in parentheses ("(der) Hund").
 Never include "progress". Content must be correct and current; leave out anything you are unsure about.

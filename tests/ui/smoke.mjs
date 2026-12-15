@@ -239,6 +239,48 @@ await step("playbook: ordering exercise checks the order", `document.querySelect
   document.querySelector('[data-act="check"]').click();
   if (!document.querySelector('.feedback.ok')) throw new Error('correct order not accepted');
   document.querySelector('[data-act="quit"]').click();`);
+// Click formats from the example drills deck (all at phase 3, practice keeps them there).
+const drills = JSON.parse(readFileSync(join(root, "examples/network-drills.drem.json"), "utf8"));
+for (const c of drills.cards) c.progress = { phase: 3, due: "2026-01-01" };
+writeFileSync(join(inboxDir, "20261207-120006-drills-gggggg.json"), JSON.stringify(drills));
+await waitFor("formats: drills imported", () => libraryDecks().some((d) => d.externalId === "network-drills"));
+await step("formats: matching, buckets and word bank are graded", `[...document.querySelectorAll('#sidebar [data-deck]')].find((b) => b.textContent.includes('Netzwerk')).click();
+  document.querySelector('[data-act="practice"]').click();
+  const seen = new Set();
+  for (let i = 0; i < 12 && seen.size < 3; i++) {
+    if (document.querySelector('.fmt-match')) {
+      const right = { 'Port 445': 'SMB', 'Port 53': 'DNS', 'Port 161': 'SNMP', 'Port 389': 'LDAP' };
+      document.querySelectorAll('.fmt-match .fmt-row').forEach((row) => {
+        const sel = row.querySelector('select');
+        sel.value = [...sel.options].find((o) => o.textContent === right[row.querySelector('.fmt-left').textContent]).value;
+        sel.dispatchEvent(new Event('change'));
+      });
+      document.querySelector('[data-act="check"]').click();
+      if (!document.querySelector('.feedback.ok')) throw new Error('correct matching rejected');
+      seen.add('match');
+    } else if (document.querySelector('.fmt-bucket')) {
+      document.querySelectorAll('.fmt-bucket .fmt-row').forEach((row) => {
+        const passive = /whois|crt/.test(row.querySelector('.fmt-left').textContent);
+        row.querySelectorAll('[data-bucket]')[passive ? 0 : 1].click();
+      });
+      document.querySelector('[data-act="check"]').click();
+      if (!document.querySelector('.feedback.ok')) throw new Error('correct buckets rejected');
+      seen.add('bucket');
+    } else if (document.querySelector('.fmt-slots')) {
+      document.querySelector('[data-act="check"]').click();
+      if (document.querySelector('.feedback')) throw new Error('incomplete word bank was graded');
+      for (const w of ['-sV', '-p-']) [...document.querySelectorAll('[data-bank]')].find((b) => b.textContent === w).click();
+      document.querySelector('[data-act="check"]').click();
+      if (!document.querySelector('.feedback.bad')) throw new Error('wrong gap order accepted');
+      seen.add('slots');
+    } else {
+      document.querySelector('[data-act="unknown"]')?.click();
+      if (document.querySelector('[data-opt]')) { document.querySelector('[data-opt]').click(); document.querySelector('[data-act="check"]')?.click(); }
+    }
+    document.querySelector('[data-act="next"]')?.click();
+  }
+  if (seen.size < 3) throw new Error('formats not reached: ' + [...seen].join());
+  document.querySelector('[data-act="quit"]')?.click();`);
 await step("inbox: deck visible in the sidebar", `if (![...document.querySelectorAll('#sidebar [data-deck]')].some((b) => b.textContent.includes('Inbox Smoke'))) throw new Error('missing');`);
 await step("settings: speech voices list local voices only", `document.querySelector('[data-nav="settings"]').click();
   const opts = [...document.querySelectorAll('select[data-voice="ru"] option')].map((o) => o.value);

@@ -1,0 +1,76 @@
+{
+  "format": "drem.deck",
+  "version": 1,
+  "deck": {
+    "id": "network-drills",
+    "name": "Netzwerk-Drills (Beispiel)",
+    "kind": "general",
+    "contentLanguage": "de",
+    "description": "Sprachunabhängige Übungen: zuordnen, zusammensetzen, einsortieren, Zeilen markieren.",
+    "tags": ["netzwerk", "drill"]
+  },
+  "cards": [
+    {
+      "id": "ports-services", "type": "drill", "title": "Ports und Dienste",
+      "question": "Ordne jedem Port den Dienst zu.",
+      "answer": [
+        { "type": "single", "phases": [1, 2], "options": ["SMB", "DNS", "SNMP", "LDAP"], "correct": "SMB" },
+        { "type": "matching", "left": ["Port 445", "Port 53", "Port 161", "Port 389"], "right": ["SMB", "DNS", "SNMP", "LDAP", "RDP"],
+          "pairs": [[0, 0], [1, 1], [2, 2], [3, 3]] }
+      ],
+      "explanation": "Die Auswahl in Phase 1–2 fragt nur Port 445 ab, danach müssen alle Paare sitzen."
+    },
+    {
+      "id": "nmap-full", "type": "drill", "title": "Vollständiger TCP-Scan mit Versionen",
+      "question": "Setze den Befehl für einen Scan aller TCP-Ports mit Versionserkennung zusammen.",
+      "answer": [
+        { "type": "wordbank", "text": "nmap {{1}} {{2}} <IP>", "bank": ["-p-", "-sV", "-sU", "-O", "-Pn"], "gaps": { "1": ["-p-"], "2": ["-sV"] } },
+        { "type": "assembly", "bank": ["nmap", "-p-", "-sV", "-sU", "-O", "<IP>"], "correct": ["nmap", "-p-", "-sV", "<IP>"] }
+      ],
+      "explanation": "-p- scannt alle 65535 Ports, -sV erkennt Dienstversionen."
+    },
+    {
+      "id": "recon-passive-active", "type": "drill", "title": "Passive und aktive Aufklärung",
+      "question": "Sortiere die Techniken ein.",
+      "answer": { "type": "bucketing", "buckets": ["Passiv", "Aktiv"], "items": ["whois", "crt.sh", "Portscan", "SNMP-Walk"],
+        "assign": { "whois": "Passiv", "crt.sh": "Passiv", "Portscan": "Aktiv", "SNMP-Walk": "Aktiv" } }
+    },
+    {
+      "id": "nmap-open", "type": "drill", "title": "Offene Ports erkennen",
+      "question": "Markiere alle Zeilen mit offenen Ports.",
+      "answer": { "type": "selectLines",
+        "artifact": "PORT     STATE   SERVICE\n22/tcp   open    ssh\n445/tcp  open    microsoft-ds\n3306/tcp closed  mysql",
+        "correct_lines": [2, 3] }
+    },
+    {
+      "id": "privesc-odd", "type": "drill", "title": "Gehört nicht zur Rechteausweitung",
+      "question": "Welcher Schritt gehört nicht in die Prüfung auf Rechteausweitung?",
+      "answer": { "type": "oddOneOut", "options": ["sudo -l prüfen", "SUID-Dateien suchen", "Alle Logs löschen", "Cronjobs prüfen"], "correct": "Alle Logs löschen" },
+      "explanation": "Logs zu löschen ist kein Prüfschritt und in autorisierten Tests tabu."
+    },
+    {
+      "id": "scn-branch-smb", "type": "scenario", "mode": "branching",
+      "name": "Fileserver mit offenem SMB (verzweigt)",
+      "target": { "os": "Windows", "role": "Fileserver" },
+      "entry_state": "Neues Ziel, nur die IP-Adresse ist bekannt.",
+      "nodes": [
+        { "id": "s1", "state": "Was ist dein erster Schritt?",
+          "choices": [
+            { "text": "Alle TCP-Ports scannen und Dienste erkennen", "correct": true, "outcome": "Offen: 445 (SMB), 3389 (RDP). Keine Zugangsdaten.", "next": "s2" },
+            { "text": "Direkt per RDP mit Standardpasswörtern anmelden", "correct": false, "outcome": "Konto gesperrt, der Admin ist alarmiert – Sackgasse." }
+          ] },
+        { "id": "s2", "state": "Was prüfst du als Nächstes?",
+          "choices": [
+            { "text": "Anonym (Null-Session) die Freigaben auflisten", "correct": true, "outcome": "Freigabe „backups“ ist ohne Anmeldung lesbar.", "next": "s3" },
+            { "text": "Sofort einen bekannten SMB-Exploit starten", "correct": false, "outcome": "Der Dienst stürzt ab – Sackgasse." },
+            { "text": "Passwörter für alle Konten per Brute Force probieren", "correct": false, "outcome": "Konten gesperrt – Sackgasse." }
+          ] },
+        { "id": "s3", "state": "Die Freigabe ist lesbar. Und jetzt?",
+          "choices": [
+            { "text": "Inhalte nach Zugangsdaten und Konfigurationen durchsuchen", "correct": true, "outcome": "In backups/web.config steht ein Datenbank-Passwort." },
+            { "text": "Eine Datei hochladen, um Schreibrechte zu testen", "correct": false, "outcome": "Nur lesbar – und du hast Spuren hinterlassen." }
+          ] }
+      ]
+    }
+  ]
+}

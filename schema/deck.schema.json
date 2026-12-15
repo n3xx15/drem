@@ -125,13 +125,24 @@
       }
     },
     "stageId": { "type": "string", "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N}_.-]{0,39}$" },
+    "phases": { "type": "array", "description": "Leitner phases (1–6) in which this format is used. Default: 1–2 single/oddOneOut, 3–4 multiselect/matching/wordbank/bucketing/token/cloze, 5–6 ordering/assembly/selectLines.", "items": { "type": "integer", "minimum": 1, "maximum": 6 } },
+    "answers": {
+      "description": "One answer format or a list of them; the card's phase picks one.",
+      "oneOf": [{ "$ref": "#/$defs/decisionAnswer" }, { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/decisionAnswer" } }]
+    },
     "decisionAnswer": {
-      "description": "Machine-checkable answer, graded strictly: normalised exact match, no fuzzy matching, no self-assessment.",
+      "description": "Machine-checkable answer, graded strictly: normalised exact match, exact set, order or mapping; no fuzzy matching, no self-assessment.",
       "oneOf": [
         { "type": "object", "required": ["type", "canonical"], "properties": { "type": { "const": "token" }, "canonical": { "$ref": "#/$defs/text" }, "accept": { "$ref": "#/$defs/stringList" } } },
         { "type": "object", "required": ["type", "text"], "properties": { "type": { "const": "cloze" }, "text": { "type": "string", "pattern": "^[^{}]*\\{\\{[^{}]+\\}\\}[^{}]*$" }, "accept": { "$ref": "#/$defs/stringList" } } },
         { "type": "object", "required": ["type", "options", "correct"], "properties": { "type": { "const": "multiselect" }, "options": { "$ref": "#/$defs/stringList", "minItems": 2 }, "correct": { "$ref": "#/$defs/stringList", "minItems": 1 } } },
-        { "type": "object", "required": ["type", "items"], "properties": { "type": { "const": "ordering" }, "items": { "$ref": "#/$defs/stringList", "minItems": 2, "description": "In the correct order, or give 'correct' as an index list." }, "correct": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } }
+        { "type": "object", "required": ["type", "items"], "properties": { "type": { "const": "ordering" }, "items": { "$ref": "#/$defs/stringList", "minItems": 2, "description": "In the correct order, or give 'correct' as an index list." }, "correct": { "type": "array", "items": { "type": "integer", "minimum": 0 } } } },
+        { "type": "object", "required": ["type", "options", "correct"], "properties": { "type": { "enum": ["single", "oddOneOut", "odd-one-out"] }, "options": { "$ref": "#/$defs/stringList", "minItems": 2 }, "correct": { "description": "The one right option (text or index; oddOneOut: the one that does not belong)." } } },
+        { "type": "object", "required": ["type", "left", "right"], "properties": { "type": { "const": "matching" }, "left": { "$ref": "#/$defs/stringList", "minItems": 2 }, "right": { "$ref": "#/$defs/stringList", "minItems": 2, "description": "May contain extra distractors." }, "pairs": { "type": "array", "description": "[leftIndex, rightIndex] per left entry; default: same index.", "items": { "type": "array", "minItems": 2, "maxItems": 2 } } } },
+        { "type": "object", "required": ["type", "text", "bank", "gaps"], "properties": { "type": { "const": "wordbank" }, "text": { "type": "string", "description": "Gaps as {{id}}." }, "bank": { "$ref": "#/$defs/stringList", "minItems": 2 }, "gaps": { "type": "object", "description": "Accepted bank entries per gap id.", "additionalProperties": { "$ref": "#/$defs/stringList" } } } },
+        { "type": "object", "required": ["type", "bank", "correct"], "properties": { "type": { "const": "assembly" }, "bank": { "$ref": "#/$defs/stringList", "minItems": 2 }, "correct": { "$ref": "#/$defs/stringList", "minItems": 1, "description": "Pieces in order; the rest of the bank are distractors." } } },
+        { "type": "object", "required": ["type", "buckets", "items", "assign"], "properties": { "type": { "const": "bucketing" }, "buckets": { "$ref": "#/$defs/stringList", "minItems": 2 }, "items": { "$ref": "#/$defs/stringList", "minItems": 2 }, "assign": { "description": "Bucket (name or index) per item: object item → bucket or list in item order." } } },
+        { "type": "object", "required": ["type", "artifact", "correct_lines"], "properties": { "type": { "enum": ["selectLines", "select-lines"] }, "artifact": { "type": "string", "description": "Tool output, one entry per line." }, "correct_lines": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "description": "Line numbers starting at 1." } } }
       ]
     },
     "card": {
@@ -210,11 +221,43 @@
             "state": { "$ref": "#/$defs/text", "description": "The situation that triggers the decision." },
             "decision": { "$ref": "#/$defs/text", "description": "The right move in words." },
             "rationale": { "type": "string" },
-            "answer": { "$ref": "#/$defs/decisionAnswer" },
+            "answer": { "$ref": "#/$defs/answers" },
             "tools": { "type": "array", "description": "Reference only, never asked.", "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "example": { "type": "string" }, "note": { "type": "string" } } } },
             "parent": { "type": "string" },
             "next": { "$ref": "#/$defs/stringList" },
             "seeAlso": { "$ref": "#/$defs/stringList" }
+          }
+        },
+        {
+          "title": "drill",
+          "description": "Language-independent exercise in one or more answer formats; may ask for syntax.",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }],
+          "type": "object",
+          "required": ["type", "question", "answer"],
+          "properties": {
+            "type": { "const": "drill" },
+            "title": { "type": "string" },
+            "question": { "$ref": "#/$defs/text" },
+            "answer": { "$ref": "#/$defs/answers" },
+            "explanation": { "type": "string" }
+          }
+        },
+        {
+          "title": "branching scenario",
+          "description": "Self-contained chain of choices; a wrong choice shows its outcome, then the right path continues. Always due.",
+          "allOf": [{ "$ref": "#/$defs/cardMeta" }],
+          "type": "object",
+          "required": ["type", "mode", "id", "name", "nodes"],
+          "properties": {
+            "type": { "const": "scenario" },
+            "mode": { "const": "branching" },
+            "name": { "$ref": "#/$defs/text" },
+            "target": { "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": { "type": "string" } }] },
+            "entry_state": { "type": "string" },
+            "nodes": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["choices"], "properties": {
+              "id": { "type": "string" }, "state": { "type": "string" },
+              "choices": { "type": "array", "minItems": 2, "items": { "type": "object", "required": ["text"], "properties": {
+                "text": { "type": "string" }, "correct": { "type": "boolean" }, "outcome": { "type": "string" }, "next": { "type": "string" } } } } } } }
           }
         },
         {

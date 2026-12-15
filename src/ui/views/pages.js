@@ -236,6 +236,7 @@ function playbookHtml(deck, cards) {
       <ul class="pb-tree">${roots.map((n) => nodeHtml(n, 0, stage)).join("")}</ul></div>`;
   }).join("");
   const scen = scenarios.map((sc) => {
+    if (sc.content.mode === "branching") return branchingHtml(sc);
     const missing = sc.content.steps.filter((st) => !byId.has(st.node)).map((st) => st.node);
     const locked = !scenarioUnlocked(sc, store.library.cards);
     return `<li><details class="pb-node"><summary>${icon("chevron")}${icon("scenario")}<span class="pb-title">${esc(sc.content.title)}</span>
@@ -251,6 +252,21 @@ function playbookHtml(deck, cards) {
   }).join("");
   return `<div class="section-head"><h2>${t("playbook.outline")}</h2></div>
     <div class="card playbook">${stages}${scen ? `<div class="pb-stage"><h3>${t("playbook.scenarios")} <span class="muted small">${scenarios.length}</span></h3><ul class="pb-tree">${scen}</ul></div>` : ""}</div>`;
+}
+
+/** Branching scenario in the outline: the right path, wrong choices with their outcomes underneath. */
+function branchingHtml(sc) {
+  const c = sc.content;
+  const path = [];
+  for (let n = c.nodes[0]; n && path.length < c.nodes.length; n = c.nodes.find((x) => x.id === n.choices.find((y) => y.correct).next)) path.push(n);
+  return `<li><details class="pb-node"><summary>${icon("chevron")}${icon("scenario")}<span class="pb-title">${esc(c.title)}</span>${phaseChip(sc.progress.phase)}</summary>
+    <div class="pb-body">${c.entry ? `<div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(c.entry)}</div>` : ""}
+      <ol class="chain-log">${path.map((n) => {
+        const right = n.choices.find((x) => x.correct);
+        return `<li class="ok">${icon("check")}<div>${n.state ? `<div class="muted small">${esc(n.state)}</div>` : ""}<div>${esc(right.text)}</div>
+          ${right.outcome ? `<div class="muted small">→ ${esc(right.outcome)}</div>` : ""}
+          ${n.choices.filter((x) => !x.correct).map((x) => `<div class="pb-wrong small">${icon("close")}${esc(x.text)}${x.outcome ? ` <span class="muted">→ ${esc(x.outcome)}</span>` : ""}</div>`).join("")}</div></li>`;
+      }).join("")}</ol></div></details></li>`;
 }
 
 function fillList(main, deck) {

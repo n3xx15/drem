@@ -2,11 +2,12 @@ import { getCardType } from "../core/cardTypes/index.js";
 import { answersOf } from "../core/cardTypes/choice.js";
 import { filled } from "../core/cardTypes/cloze.js";
 import { answerText } from "../core/cardTypes/decision.js";
+import { formatsOf, formatText } from "../core/cardTypes/formats.js";
 import { esc, icon } from "./dom.js";
 import { cardTypeLabel, t } from "./i18n.js";
 import { speakButton } from "./speech.js";
 
-export const TYPE_ICONS = { vocab: "vocab", choice: "choice", text: "text", cloze: "cloze", concept: "concept", decision: "decision", scenario: "scenario" };
+export const TYPE_ICONS = { vocab: "vocab", choice: "choice", text: "text", cloze: "cloze", concept: "concept", decision: "decision", scenario: "scenario", drill: "drill" };
 
 export const typeChip = (type) => `<span class="chip">${icon(TYPE_ICONS[type] ?? "deck")}${esc(cardTypeLabel(type))}</span>`;
 
@@ -43,10 +44,10 @@ function toolsHtml(tools = []) {
 export function decisionHtml(c, deck, titleOf = (id) => id, { showTitle = true } = {}) {
   const answer = answerText(c.answer);
   return `<div class="detail decision">
-    ${showTitle ? `<div class="detail-title">${esc(c.title)}</div>` : ""}
+    ${showTitle && c.title ? `<div class="detail-title">${esc(c.title)}</div>` : ""}
     <div class="detail-main">${esc(c.decision)}</div>
     ${c.rationale ? `<p class="rationale"><b>${t("playbook.why")}</b> ${esc(c.rationale)}</p>` : ""}
-    ${answer !== c.decision ? `<div class="muted small">${t("playbook.checkedAnswer")}: ${esc(answer)}</div>` : ""}
+    ${answer && answer !== c.decision ? `<div class="muted small">${t("playbook.checkedAnswer")}: ${esc(answer)}</div>` : ""}
     ${toolsHtml(c.tools)}
     ${c.next?.length ? `<div class="muted small">${t("playbook.next")}: ${c.next.map((id) => esc(titleOf(id))).join(", ")}</div>` : ""}</div>`;
 }
@@ -66,7 +67,10 @@ export function detailHtml(card, lang, deck, titleOf) {
     case "decision":
       return decisionHtml(c, deck, titleOf);
     case "scenario":
-      return `<div class="detail"><div class="detail-main">${esc(c.entry)}</div><ol class="chain-log">${c.steps.map((s) => `<li><div><div>${esc(s.node)}</div>${s.outcome ? `<div class="muted small">→ ${esc(s.outcome)}</div>` : ""}</div></li>`).join("")}</ol></div>`;
+      return `<div class="detail"><div class="detail-main">${esc(c.entry ?? "")}</div><ol class="chain-log">${(c.steps ?? []).map((s) => `<li><div><div>${esc(s.node)}</div>${s.outcome ? `<div class="muted small">→ ${esc(s.outcome)}</div>` : ""}</div></li>`).join("")}</ol></div>`;
+    case "drill":
+      return `<div class="detail decision"><div class="detail-main">${esc(formatsOf(c.answer).map(formatText).join("  |  "))}</div>
+        ${c.explanation ? `<p class="rationale">${esc(c.explanation)}</p>` : ""}</div>`;
     default:
       return c.explanation ? `<div class="detail"><p>${esc(c.explanation)}</p></div>` : "";
   }
@@ -112,6 +116,12 @@ const FORMS = {
     { key: "tools", kind: "json", optional: true, hint: true },
     { key: "parent", kind: "line", optional: true },
     { key: "next", kind: "lines", optional: true },
+  ],
+  drill: [
+    { key: "title", kind: "line", optional: true },
+    { key: "question", kind: "area" },
+    { key: "answer", kind: "json", hint: true },
+    { key: "explanation", kind: "area", optional: true },
   ],
   scenario: [
     { key: "title", kind: "line", big: true },

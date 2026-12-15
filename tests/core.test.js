@@ -424,3 +424,72 @@ test("playbook: decision nodes and scenarios", async () => {
   assert.deepEqual(bad.warnings, [{ id: "s", ref: "missing" }]);
   void applyResult;
 });
+
+test("formats: matching, word bank, assembly, buckets, lines, odd one out, branching", async () => {
+  const fs = await import("node:fs");
+  const { checkResponse } = await import("../src/core/study/session.js");
+  const { pickFormat } = await import("../src/core/cardTypes/formats.js");
+  const parsed = parseDeckFile(fs.readFileSync(new URL("../examples/network-drills.drem.json", import.meta.url), "utf8"), "d.json");
+  assert.deepEqual(parsed.errors, []);
+  const lib = emptyLibrary();
+  importCards(lib, resolveImportDeck(lib, parsed.deck, "D", "2026-12-15").deck.id, parsed.cards, "2026-12-15");
+  const card = (id) => lib.cards.find((c) => c.externalId === id);
+  const at = (id, phase) => { const c = card(id); c.progress.phase = phase; return buildExercise(lib, c, { rng: () => 0.42 }); };
+  const ok = (ex, r) => checkResponse(ex, r, lib.settings);
+
+  // Several formats per card: explicit phases win, then the tier of the phase.
+  assert.equal(at("ports-services", 1).format, "single");
+  const match = at("ports-services", 3);
+  assert.equal(match.mode, "match");
+  assert.equal(match.right.length, 5, "extra right-hand entries act as distractors");
+  assert.equal(ok(match, match.answer), true);
+  assert.equal(ok(match, [...match.answer].reverse()), false);
+
+  const bank = at("nmap-full", 3);
+  assert.equal(bank.mode, "slots");
+  assert.equal(ok(bank, [bank.bank.indexOf("-p-"), bank.bank.indexOf("-sV")]), true);
+  assert.equal(ok(bank, [bank.bank.indexOf("-sV"), bank.bank.indexOf("-p-")]), false);
+  const asm = at("nmap-full", 5);
+  assert.equal(asm.mode, "order");
+  assert.equal(asm.free, true);
+  assert.equal(ok(asm, ["nmap", "-p-", "-sV", "<IP>"].map((x) => asm.items.indexOf(x))), true);
+  assert.equal(ok(asm, ["nmap", "-sV", "<IP>"].map((x) => asm.items.indexOf(x))), false);
+
+  const buckets = at("recon-passive-active", 3);
+  assert.equal(ok(buckets, buckets.items.map((it) => (/whois|crt/.test(it) ? 0 : 1))), true);
+  assert.equal(ok(buckets, buckets.items.map(() => 0)), false);
+
+  const lines = at("nmap-open", 5);
+  assert.equal(lines.mode, "lines");
+  assert.equal(ok(lines, [3, 2]), true);
+  assert.equal(ok(lines, [2]), false);
+
+  const odd = at("privesc-odd", 1);
+  assert.equal(odd.format, "oddOneOut");
+  assert.equal(ok(odd, odd.correct), true);
+
+  // Branching scenarios are self-contained, so always due; the chain follows the right path.
+  const chain = at("scn-branch-smb", 1);
+  assert.equal(chain.mode, "chain");
+  assert.equal(chain.steps.length, 3);
+  const step = chain.steps[1].exercise;
+  assert.equal(step.outcomes.length, step.options.length);
+  assert.match(step.prompt.text, /445/, "previous outcome is the next situation");
+  assert.equal(step.outcomes[step.correct[0]], "Freigabe „backups“ ist ohne Anmeldung lesbar.");
+
+  // Round trip keeps every format.
+  const round = parseDeckFile(exportDeck(lib, lib.decks[0], { withProgress: false }).json, "r.json");
+  assert.deepEqual(round.errors, []);
+  assert.deepEqual(round.cards.map((c) => c.content), lib.cards.map((c) => c.content));
+
+  // Validation messages name the problem.
+  const bad = parseDeckFile(JSON.stringify({ cards: [
+    { type: "drill", question: "q", answer: { type: "matching", left: ["a", "b"], right: ["x"], pairs: [[0, 0]] } },
+    { type: "drill", question: "q", answer: { type: "wordbank", text: "x {{1}}", bank: ["a", "b"], gaps: { 1: ["c"] } } },
+    { type: "drill", question: "q", answer: { type: "selectLines", artifact: "a\nb", correct_lines: [3] } },
+    { type: "drill", question: "q", answer: { type: "oddOneOut", options: ["a", "b"], correct: ["a", "b"] } },
+    { type: "scenario", id: "s", mode: "branching", name: "S", nodes: [{ id: "a", choices: [{ text: "x", correct: true, next: "a" }, { text: "y" }] }] },
+  ] }), "x.json");
+  assert.deepEqual(bad.errors.map((e) => e.code), ["formatField", "formatRef", "formatLines", "formatOne", "scenarioLoop"]);
+  assert.equal(pickFormat([{ type: "token" }], 6, () => 0).type, "token", "falls back to what exists");
+});

@@ -20,6 +20,13 @@ export const deterministicGrader = {
       case "order":
         return Array.isArray(response) && response.length === exercise.answer.length
           && response.every((i, k) => normalize(exercise.items[i]) === normalize(exercise.answer[k]));
+      case "match": case "bucket":
+        return sameList(response, exercise.answer);
+      case "slots":
+        return Array.isArray(response) && response.length === exercise.accepted.length
+          && response.every((i, k) => i != null && exercise.accepted[k].some((a) => normalize(a) === normalize(exercise.bank[i])));
+      case "lines":
+        return sameList([...new Set(response ?? [])].sort((a, b) => a - b), exercise.answer);
       case "self":
         return response === true; // only for non-strict cards; playbook cards never use it
       default:
@@ -27,6 +34,8 @@ export const deterministicGrader = {
     }
   },
 };
+
+const sameList = (a, b) => Array.isArray(a) && a.length === b.length && a.every((v, i) => v === b[i]);
 
 const GRADERS = new Map([[deterministicGrader.id, deterministicGrader]]);
 

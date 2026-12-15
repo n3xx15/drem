@@ -168,7 +168,7 @@ export function playbookWarnings(cards) {
   const out = [];
   for (const c of cards) {
     const refs = c.type === "decision" ? [c.content.parent, ...(c.content.next ?? [])]
-      : c.type === "scenario" ? c.content.steps.map((s) => s.node) : [];
+      : c.type === "scenario" ? (c.content.steps ?? []).map((s) => s.node) : [];
     for (const ref of refs) if (ref && !ids.has(ref)) out.push({ id: c.externalId, ref });
   }
   return out;

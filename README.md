@@ -105,7 +105,8 @@ Answer checking ignores pure pronunciation aids where a language uses them (Russ
 | `cloze` | Sentence with one gap: `Я {{рад}} тебя видеть.` | choice (+ spelling practice) → write with help → write |
 | `concept` | Rule or key idea with explanation, examples, caveats and its own exercises (e.g. grammar rules) | shown in full the first time, then one exercise per review |
 | `decision` | Playbook node: situation → right move, with rationale and tools as reference | recognise the move among others → type / select / order the checkable answer |
-| `scenario` | Fixed chain of playbook decisions with revealed outcomes | blind chain once all its nodes reached phase 3; passed only if every step is right |
+| `scenario` | Fixed chain of playbook decisions with revealed outcomes, or a branching chain of choices | blind chain once all its nodes reached phase 3 (branching: always); passed only if every step is right |
+| `drill` | Language-independent exercise: matching, word bank, assembly, buckets, marking lines in tool output, odd one out | the phase picks the format: recognise → map/assemble → whole sequence |
 
 New card types can be added as modules – see [Architecture](docs/ARCHITECTURE.md#card-types).
 
@@ -166,7 +167,8 @@ More complete examples for every card type are in [`examples/`](examples):
 [Russian basics](examples/russian-basics.drem.json) ·
 [Russian grammar (concept cards)](examples/russian-grammar.drem.json) ·
 [IT security (general deck)](examples/cybersecurity-basics.drem.json) ·
-[Offensive-security playbook (decisions and a scenario)](examples/offsec-playbook.drem.json).
+[Offensive-security playbook (decisions and a scenario)](examples/offsec-playbook.drem.json) ·
+[Network drills (all click formats, branching scenario)](examples/network-drills.drem.json).
 The full format reference is in [docs/DECK_FORMAT.md](docs/DECK_FORMAT.md).
 
 > AI-generated content can be wrong. Review decks before relying on them, especially for exam preparation.

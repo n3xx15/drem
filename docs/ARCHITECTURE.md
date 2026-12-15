@@ -42,6 +42,7 @@ Three layers with one-way dependencies:
 | `cardTypes/` | One module per card type plus shared exercise builders |
 | `library.js` | Library factories, decks, folders, statistics |
 | `study/session.js` | Due cards, building exercises, checking answers, recording results |
+| `cardTypes/formats.js` | Answer formats shared by `decision` and `drill`: validation, phase-based choice, exercises |
 | `study/grading.js` | Grader interface; the deterministic grader is the only implementation |
 | `io/` | Deck/bundle/CSV import and export, legacy format, text decoding |
 | `migrations.js` | Schema migrations of stored data |
@@ -87,7 +88,11 @@ An exercise is one of:
 { mode: "choice", prompt, options, correct: [indices], multi, spelling?: { text, lang } }
 { mode: "write",  prompt, answer, accepted, lang, keyboard, scaffold?: { kind: "letters", tiles } | { kind: "hint", pattern } }
 { mode: "self",   prompt, answer }
-{ mode: "order",  prompt, items (shuffled), answer (correct order), lang }
+{ mode: "order",  prompt, items (shuffled), answer (correct order), lang, free? }   // free: assembly, not all items needed
+{ mode: "match",  prompt, left, right (shuffled), answer: [right index per left] }
+{ mode: "slots",  prompt, parts, bank (shuffled), accepted: [[texts] per gap] }
+{ mode: "bucket", prompt, buckets, items (shuffled), answer: [bucket per item] }
+{ mode: "lines",  prompt, lines, answer: [line numbers from 1] }
 { mode: "chain",  title, target, entry, steps: [{ exercise, node, outcome }] }   // scenario; the UI plays the steps one by one
 // plus intro: true (show concept first), exerciseIndex (concept rotation) and strict: true (playbook: no "typo" override)
 ```

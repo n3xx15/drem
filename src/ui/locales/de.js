@@ -35,8 +35,14 @@ export default {
     emptyTitle: "Noch keine Karteien",
     emptyText: "Lege eine Kartei an oder importiere eine Datei – zum Beispiel eine, die eine KI für dich erstellt hat.",
   },
+  formats: {
+    oddOneOut: "Was gehört nicht dazu?", assembly: "Setz die Bausteine in der richtigen Reihenfolge zusammen – nicht alle werden gebraucht.",
+    match: "Ordne jedem Eintrag links das Passende zu.", slots: "Fülle die Lücken: Baustein anklicken, Lücke anklicken leert sie.",
+    bucket: "Sortiere jeden Eintrag ein.", lines: "Markiere die passenden Zeilen.", linesSolution: "Zeilen {lines}",
+    incomplete: "Bitte erst alles ausfüllen.", yourOutcome: "Folge deiner Wahl:",
+  },
   playbook: {
-    situation: "Lage", yourMove: "Dein nächster Schritt?", fillGap: "Ergänze die Lücke.", chooseMove: "Welcher Schritt ist jetzt richtig?",
+    situation: "Lage", task: "Aufgabe", yourMove: "Dein nächster Schritt?", fillGap: "Ergänze die Lücke.", chooseMove: "Welcher Schritt ist jetzt richtig?",
     chooseAll: "Wähle alle zutreffenden aus.", orderInstruction: "Bring die Schritte in die richtige Reihenfolge (Zifferntasten, Rücktaste entfernt).",
     orderAll: "Bitte alle Schritte einordnen.", orderEmpty: "Noch nichts eingeordnet – klicke unten die Schritte in der richtigen Reihenfolge an.",
     yourOrder: "Deine Reihenfolge", toPlace: "Noch einzuordnen", unpick: "Wieder herausnehmen", reset: "Zurücksetzen",
@@ -108,7 +114,7 @@ export default {
     noResults: "Keine Treffer.", emptyDeck: "Diese Kartei enthält noch keine Karten.",
     deleteTitle: "Karte löschen?", deleteText: "„{name}“ wird endgültig gelöscht.", deleted: "Karte gelöscht",
   },
-  cardType: { vocab: "Vokabel", choice: "Auswahlfrage", text: "Frage & Antwort", cloze: "Lückentext", concept: "Regel / Konzept", decision: "Entscheidung", scenario: "Szenario" },
+  cardType: { vocab: "Vokabel", choice: "Auswahlfrage", text: "Frage & Antwort", cloze: "Lückentext", concept: "Regel / Konzept", decision: "Entscheidung", scenario: "Szenario", drill: "Übung" },
   concept: { caution: "Achtung:" },
   editor: {
     vocab: {
@@ -130,6 +136,10 @@ export default {
       state: "Lage (Auslöser)", stateHint: "Was siehst du? Daraus soll die Entscheidung folgen.", decision: "Entscheidung", rationale: "Begründung",
       answer: "Prüfbare Antwort (JSON)", answerHint: '{"type": "token", "canonical": "…", "accept": ["…"]} – oder cloze, multiselect, ordering',
       tools: "Werkzeuge (JSON, nur Referenz)", toolsHint: '[{"name": "…", "example": "…"}]', parent: "Übergeordneter Knoten (id)", next: "Folgeknoten (ids, eine pro Zeile)",
+    },
+    drill: {
+      title: "Titel", question: "Aufgabe", answer: "Format(e) (JSON)",
+      answerHint: 'Ein Objekt oder eine Liste, z. B. {"type": "matching", "left": […], "right": […], "pairs": [[0,0]]} – siehe Kartenformat', explanation: "Erklärung",
     },
     scenario: {
       title: "Name", target: "Zielsystem", entry: "Ausgangslage", steps: "Schritte (JSON)", stepsHint: '[{"node": "id", "outcome": "Was dabei herauskommt"}]',
@@ -270,7 +280,10 @@ export default {
     clozeGap: "Der Text braucht genau eine Lücke in {{doppelten geschweiften Klammern}}.",
     conceptTitle: "Titel oder Kernaussage fehlt.",
     decisionStage: "„stage“ muss eine kurze Kennung sein (Buchstaben, Ziffern, - _ .), nicht „{stage}“.", unknownStage: "Die Stufe „{stage}“ ist in der Kartei nicht definiert ({stages}).", decisionAnswer: "„answer“ braucht einen „type“: {types}.",
-    orderingCorrect: "„correct“ muss jede Position genau einmal enthalten.", scenarioNode: "Ein Schritt verweist auf den unbekannten Knoten „{node}“.", unknownExerciseType: "Unbekannter Übungstyp „{type}“.",
+    orderingCorrect: "„correct“ muss jede Position genau einmal enthalten.", formatField: "„{field}“ braucht mindestens {min} Einträge.", formatOne: "„{field}“ muss genau einen richtigen Eintrag haben.",
+    formatRef: "„{field}“ verweist auf „{value}“, das nicht in der Liste steht.", formatMissing: "„{field}“ fehlt für „{value}“.",
+    formatLines: "„correct_lines“ müssen Zeilennummern von 1 bis {count} sein.", scenarioLoop: "Der richtige Weg kommt zweimal bei Knoten „{node}“ vorbei.",
+    scenarioNode: "Ein Schritt verweist auf den unbekannten Knoten „{node}“.", unknownExerciseType: "Unbekannter Übungstyp „{type}“.",
     unknownType: "Unbekannter Kartentyp „{type}“.", missingType: "Der Kartentyp („type“) fehlt.", notObject: "Die Karte ist kein Objekt.",
     operationPrefix: "Änderung {n}:", noOperations: "Die Datei enthält keine Änderungen.", tooManyOperations: "Höchstens {max} Änderungen pro Datei.",
     invalidPhase: "Die Phase muss zwischen 1 und {max} liegen.", invalidDue: "Ungültiges Fälligkeitsdatum „{due}“.",
