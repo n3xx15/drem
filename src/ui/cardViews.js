@@ -40,9 +40,10 @@ function toolsHtml(tools = []) {
 }
 
 /** Solution of a playbook node: the move, why, the checked answer and the tools. */
-export function decisionHtml(c, deck, titleOf = (id) => id) {
+export function decisionHtml(c, deck, titleOf = (id) => id, { showTitle = true } = {}) {
   const answer = answerText(c.answer);
   return `<div class="detail decision">
+    ${showTitle ? `<div class="detail-title">${esc(c.title)}</div>` : ""}
     <div class="detail-main">${esc(c.decision)}</div>
     ${c.rationale ? `<p class="rationale"><b>${t("playbook.why")}</b> ${esc(c.rationale)}</p>` : ""}
     ${answer !== c.decision ? `<div class="muted small">${t("playbook.checkedAnswer")}: ${esc(answer)}</div>` : ""}

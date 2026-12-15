@@ -572,3 +572,4 @@ details.tools code { display: block; margin-top: 2px; padding: 4px 8px; border-r
 .order-label { margin-top: 16px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); text-align: left; }
 .order-label + .order-picked, .order-label + .order-pool { margin-top: 6px; }
 .order-picked .option:not(.correct):not(.wrong) { border-left: 3px solid var(--accent); }
+.detail-title { font-size: 12px; font-weight: 600; color: var(--text-3); margin-bottom: 2px; }

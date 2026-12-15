@@ -122,7 +122,8 @@ function decisionCandidates(ctx, c) {
 /** Exercise for a decision; also used for each step of a scenario. `recognise` selects the choice stage. */
 export function decisionExercise(c, ctx, { recognise, outcome } = {}) {
   const lang = ctx.langs.content;
-  const prompt = { kind: "situation", stage: c.stage, title: c.title, text: c.state, outcome };
+  // No title in the prompt: it usually names the move and would give the answer away.
+  const prompt = { kind: "situation", stage: c.stage, text: c.state, outcome };
   if (recognise) {
     const ex = singleChoice({ prompt, correct: c.decision, candidates: decisionCandidates(ctx, c), lang, rng: ctx.rng });
     if (ex) return { ...ex, strict: true };

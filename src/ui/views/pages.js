@@ -224,7 +224,7 @@ function playbookHtml(deck, cards) {
     return `<li style="--depth:${depth}"><details class="pb-node"><summary>${icon("chevron")}<span class="pb-title">${esc(n.content.title)}</span>
         ${phaseChip(n.progress.phase)}</summary>
       <div class="pb-body"><div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(n.content.state)}</div>
-        ${decisionHtml(n.content, deck, (id) => byId.get(id)?.content.title ?? id)}
+        ${decisionHtml(n.content, deck, (id) => byId.get(id)?.content.title ?? id, { showTitle: false })}
         <button class="btn subtle" data-edit-node="${n.id}">${icon("edit")}${t("common.edit")}</button></div></details>
       ${kids.length ? `<ul class="pb-tree">${kids.map((k) => nodeHtml(k, depth + 1, stage)).join("")}</ul>` : ""}</li>`;
   };

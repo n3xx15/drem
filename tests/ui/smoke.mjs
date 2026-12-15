@@ -221,6 +221,7 @@ await step("playbook: strict typed answer without override", `document.querySele
   }
   const input = document.querySelector('#answer');
   if (!input || !document.querySelector('.situation')) throw new Error('no situation prompt');
+  if (document.querySelector('.sit-title')) throw new Error('node title shown before answering');
   input.value = 'definitely wrong'; input.dispatchEvent(new Event('input'));
   document.querySelector('[data-act="check"]').click();
   if (document.querySelector('[data-act="override"]')) throw new Error('override offered for a strict answer');
