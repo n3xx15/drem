@@ -4,6 +4,7 @@ import { shuffle } from "../../core/random.js";
 import { buildExercise, checkResponse, dueCards, needsSpelling, recordResult } from "../../core/study/session.js";
 import { compareCopy, normalize } from "../../core/text.js";
 import { conceptHtml, decisionHtml, detailHtml, stageLabel } from "../cardViews.js";
+import { FORMAT_MODES, bindFormat, complete, formatHtml, initialInput, instructionFor, responseOf, solutionText } from "../formatViews.js";
 import { deckSpeechLang } from "../../core/speech.js";
 import { speak, speakButton, stopSpeech } from "../speech.js";
 import { attachPhysicalMapping, createKeyboard, insertText } from "../components/keyboard.js";
@@ -48,6 +49,7 @@ function next() {
   const chain = exercise.mode === "chain" ? { ...exercise, index: 0, results: [], finished: false } : null;
   s.cur = {
     ...item, exercise: chain ? chain.steps[0].exercise : exercise, chain, order: [],
+    fmt: initialInput(chain ? chain.steps[0].exercise : exercise),
     isNew: !item.isRepeat && item.card.progress.correct + item.card.progress.wrong === 0,
     stage: exercise.intro ? "intro" : "ask",
     selected: new Set(), given: "", verdict: null,
@@ -90,7 +92,7 @@ function chainStep(c, correct) {
   ch.results.push(correct);
   if (ch.index < ch.steps.length - 1) {
     ch.index++;
-    Object.assign(c, { exercise: ch.steps[ch.index].exercise, stage: "ask", selected: new Set(), given: "", order: [], verdict: null });
+    Object.assign(c, { exercise: ch.steps[ch.index].exercise, stage: "ask", selected: new Set(), given: "", order: [], verdict: null, fmt: initialInput(ch.steps[ch.index].exercise) });
   } else {
     ch.finished = true;
     c.verdict = ch.results.every(Boolean); // all or nothing; the summary still shows each step
@@ -132,8 +134,8 @@ function finishSpelling() {
 
 function promptHtml(p, targetLang, deck) {
   if (p.kind === "situation") {
-    return `<div class="situation"><div class="sit-head"><span class="chip">${esc(stageLabel(deck, p.stage))}</span></div>
-      <div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(p.text)}</div>
+    return `<div class="situation">${p.stage ? `<div class="sit-head"><span class="chip">${esc(stageLabel(deck, p.stage))}</span></div>` : ""}
+      <div class="sit-label">${t(p.task ? "playbook.task" : "playbook.situation")}</div><div class="sit-text">${esc(p.text)}</div>
       ${p.cloze ? `<div class="q-cloze">${esc(p.cloze)}</div>` : ""}</div>`;
   }
   if (p.kind === "term") {
@@ -149,6 +151,8 @@ function promptHtml(p, targetLang, deck) {
 }
 
 function instruction(ex) {
+  const special = instructionFor(ex);
+  if (special) return special;
   if (ex.prompt.kind === "situation") {
     if (ex.mode === "order") return t("playbook.orderInstruction");
     if (ex.mode === "choice") return ex.multi ? t("playbook.chooseAll") : t("playbook.chooseMove");
@@ -169,10 +173,14 @@ function instruction(ex) {
 function feedbackHtml(c) {
   const ex = c.exercise;
   if (ex.mode === "self") return "";
-  const correctText = ex.mode === "choice" ? ex.correct.map((i) => ex.options[i]).join(" · ") : ex.mode === "order" ? ex.answer.join(" → ") : ex.answer;
+  const correctText = ex.mode === "choice" ? ex.correct.map((i) => ex.options[i]).join(" · ")
+    : ex.mode === "order" ? ex.answer.join(ex.free ? " " : " → ")
+    : FORMAT_MODES.has(ex.mode) ? solutionText(ex) : ex.answer;
+  const chosenOutcome = !c.verdict && ex.outcomes && c.selected?.size ? ex.outcomes[[...c.selected][0]] : "";
   return `<div class="feedback ${c.verdict ? "ok" : "bad"}"><div class="fi">${icon(c.verdict ? "check" : "close")}</div><div>
     <div class="ft">${t(c.verdict ? "study.correct" : "study.wrong")}</div>
     ${!c.verdict || ex.mode === "write" ? `<div class="fs">${esc(correctText)}</div>` : ""}
+    ${chosenOutcome ? `<div class="outcome bad-outcome"><b>${t("formats.yourOutcome")}</b> ${esc(chosenOutcome)}</div>` : ""}
     ${c.chain?.steps[c.chain.index].outcome ? `<div class="outcome"><b>${t("playbook.outcome")}</b> ${esc(c.chain.steps[c.chain.index].outcome)}</div>` : ""}</div>
     ${ex.speech ? speakButton(ex.speech.text, ex.speech.lang, "feedback-speak") : ""}</div>`;
 }
@@ -275,6 +283,8 @@ export function renderStudy(main) {
     }).join("")}</div>`;
   } else if (ex.mode === "order") {
     html += orderHtml(ex, c);
+  } else if (FORMAT_MODES.has(ex.mode)) {
+    html += formatHtml(ex, c.fmt, c.stage === "answered");
   } else if (ex.mode === "write") {
     const state = c.stage === "answered" ? (c.verdict ? "ok" : "bad") : "";
     html += `${c.stage === "ask" && ex.scaffold?.kind === "hint" ? scaffoldHtml(ex.scaffold) : ""}
@@ -296,6 +306,7 @@ export function renderStudy(main) {
   if (c.stage === "ask") {
     const check = `<button class="btn primary lg" data-act="check">${t("study.check")} <span class="kbd">Enter</span></button>`;
     if (ex.mode === "write") html += `<span class="grow"></span><button class="btn subtle" data-act="unknown">${t("study.dontKnow")}</button>${check}`;
+    else if (FORMAT_MODES.has(ex.mode)) html += `<span class="grow"></span><button class="btn subtle" data-act="unknown">${t("study.dontKnow")}</button>${check}`;
     else if (ex.mode === "order") html += `<button class="btn subtle" data-act="order-reset" ${c.order.length ? "" : "disabled"}>${t("playbook.reset")}</button><span class="grow"></span><button class="btn subtle" data-act="unknown">${t("study.dontKnow")}</button>${check}`;
     else if (ex.mode === "self") html += `<button class="btn primary lg" data-act="reveal">${t("study.reveal")} <span class="kbd">Enter</span></button>`;
     else if (ex.multi) html += `<span class="grow"></span>${check}`;
@@ -353,9 +364,11 @@ function bindCard(box, c, deck) {
   act("check", () => {
     if (ex.mode === "write") return checkWritten();
     if (ex.mode === "order") return checkOrder();
+    if (FORMAT_MODES.has(ex.mode)) return checkFormat();
     return c.selected.size ? answer([...c.selected]) : toast(t("study.selectAtLeastOne"));
   });
-  act("unknown", () => { c.given = ""; answer(ex.mode === "order" ? [] : ""); });
+  act("unknown", () => { c.given = ""; answer(ex.mode === "order" || FORMAT_MODES.has(ex.mode) ? [] : ""); });
+  if (FORMAT_MODES.has(ex.mode)) bindFormat(box, ex, c.fmt, () => store.emit());
   act("order-reset", () => { c.order = []; store.emit(); });
   box.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => pickOrder(Number(b.dataset.pick))));
   box.querySelectorAll("[data-unpick]").forEach((b) => (b.onclick = () => { c.order.splice(Number(b.dataset.unpick), 1); store.emit(); }));
@@ -407,9 +420,15 @@ function pickOrder(i) {
   store.emit();
 }
 
+function checkFormat() {
+  const c = store.session.cur;
+  if (!complete(c.exercise, c.fmt)) return toast(t("formats.incomplete"));
+  answer(responseOf(c.exercise, c.fmt));
+}
+
 function checkOrder() {
   const c = store.session.cur;
-  if (c.order.length < c.exercise.items.length) return toast(t("playbook.orderAll"));
+  if (c.exercise.free ? !c.order.length : c.order.length < c.exercise.items.length) return toast(t("playbook.orderAll"));
   answer([...c.order]);
 }
 
@@ -444,7 +463,7 @@ function renderChainSummary(box, meta, c) {
       <div class="ft">${t(c.verdict ? "playbook.chainPassed" : "playbook.chainFailed")}</div>
       <div class="fp">${t("playbook.chainScore", { right, total: ch.steps.length })}</div></div></div>
     <ol class="chain-log summary">${ch.steps.map((st, i) => `<li class="${ch.results[i] ? "ok" : "bad"}">${icon(ch.results[i] ? "check" : "close")}
-      <div><div><b>${esc(st.node.title)}</b>: ${esc(st.node.decision)}</div>${st.outcome ? `<div class="muted small">→ ${esc(st.outcome)}</div>` : ""}</div></li>`).join("")}</ol>
+      <div><div>${st.node.title ? `<b>${esc(st.node.title)}</b>: ` : ""}${esc(st.node.decision)}</div>${st.outcome ? `<div class="muted small">→ ${esc(st.outcome)}</div>` : ""}</div></li>`).join("")}</ol>
     <div class="study-actions"><span class="grow"></span><button class="btn primary lg" data-act="next">${t("study.next")} <span class="kbd">Enter</span></button></div>`;
   const btn = $("[data-act=next]", box);
   btn.onclick = () => commit(c.verdict);
@@ -590,6 +609,7 @@ export function studyKeydown(e) {
     else if (c.stage === "ask") {
       if (ex.mode === "write") checkWritten();
       else if (ex.mode === "order") checkOrder();
+      else if (FORMAT_MODES.has(ex.mode)) checkFormat();
       else if (ex.mode === "self") { c.stage = "answered"; store.emit(); }
       else if (ex.multi && c.selected.size) answer([...c.selected]);
     } else if (c.stage === "answered" && ex.mode !== "self") {

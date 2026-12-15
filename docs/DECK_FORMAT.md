@@ -144,7 +144,7 @@ A node: the right move at a given situation. `id` is required, because other nod
 | `tools` | no | `[{ "name", "example", "note" }]` – reference only, never asked. |
 | `parent`, `next`, `seeAlso` | no | Ids of related nodes (outline and "next" hints). |
 
-`answer` types – all graded strictly and offline (no fuzzy matching, no self-assessment, no "typo" override):
+`answer` – one format or a list, see [answer formats](#answer-formats-decision-and-drill). The original four, all graded strictly and offline (no fuzzy matching, no self-assessment, no "typo" override):
 
 | `type` | Fields | Check |
 |---|---|---|
@@ -170,6 +170,62 @@ A fixed path through the playbook. Each step names a node and the outcome that i
 ```
 
 A scenario is due only once every node it uses has reached phase 3. It is played blind: the situation is the entry state or the previous outcome, node titles are hidden, every step asks the node's `answer`. A wrong step reveals the solution and the chain continues, but the scenario only counts as passed when every step is right. Scenarios have their own phase; a node is "mastered" when its scenarios reach phase 5–6.
+
+## Answer formats (`decision` and `drill`)
+
+Language-independent cards are graded only by exact selection, mapping, order or (for `token`/`cloze`) normalised exact text – no fuzzy matching, no self-assessment, no language model. `answer` is one format or a **list of formats**; the card's Leitner phase picks one:
+
+| Format | Fields | Learner does | Default phases |
+|---|---|---|---|
+| `single` | `options`, `correct` (one) | picks the right option | 1–2 |
+| `oddOneOut` | `options`, `correct` (the odd one) | picks what does *not* belong | 1–2 |
+| `multiselect` | `options`, `correct` (list) | selects exactly the right set | 3–4 |
+| `matching` | `left`, `right` (may hold extra distractors), `pairs` `[[l, r], …]` | assigns each left entry | 3–4 |
+| `wordbank` | `text` with gaps `{{1}}`, `bank`, `gaps` `{ "1": ["-p-"] }` | fills gaps by clicking pieces | 3–4 |
+| `bucketing` | `buckets`, `items`, `assign` `{ item: bucket }` | sorts every item into a bucket | 3–4 |
+| `token` | `canonical`, `accept` | types a term | 3–4 |
+| `cloze` | `text` with one `{{gap}}`, `accept` | types the gap | 3–4 |
+| `ordering` | `items` in the right order | puts all steps in order | 5–6 |
+| `assembly` | `bank`, `correct` (pieces in order) | builds a sequence; not all pieces are needed | 5–6 |
+| `selectLines` | `artifact` (tool output), `correct_lines` (from 1) | marks the relevant lines | 5–6 |
+
+`phases: [1, 2]` on a format overrides the defaults. Without a format for a phase DREM takes the nearest easier one, then a harder one. For `decision` cards without their own phase 1–2 format, phases 1–2 ask to recognise the `decision` text among other decisions.
+
+```json
+"answer": [
+  { "type": "single", "phases": [1, 2], "options": ["SMB", "DNS", "SNMP"], "correct": "SMB" },
+  { "type": "matching", "left": ["Port 445", "Port 53"], "right": ["SMB", "DNS", "RDP"], "pairs": [[0, 0], [1, 1]] },
+  { "type": "selectLines", "artifact": "PORT     STATE\n22/tcp   open\n3306/tcp closed", "correct_lines": [2] }
+]
+```
+
+### `drill`
+
+A stand-alone exercise in one or more formats – for mappings, taxonomies and also command syntax (decisions stay syntax-free). Example deck: [`examples/network-drills.drem.json`](../examples/network-drills.drem.json).
+
+```json
+{ "id": "nmap-full", "type": "drill", "title": "Full TCP scan with versions",
+  "question": "Build the command for a scan of all TCP ports with version detection.",
+  "answer": { "type": "wordbank", "text": "nmap {{1}} {{2}} <IP>", "bank": ["-p-", "-sV", "-sU", "-O"], "gaps": { "1": ["-p-"], "2": ["-sV"] } },
+  "explanation": "-p- scans all 65535 ports, -sV detects versions." }
+```
+
+### Branching scenario
+
+A `scenario` with `"mode": "branching"` is self-contained: every node offers choices, exactly one is `correct`. A wrong choice shows its own `outcome` (often a dead end), then the chain continues on the right path; it is passed only if every choice was right. Branching scenarios are always due.
+
+```json
+{ "id": "scn-smb", "type": "scenario", "mode": "branching", "name": "File server, SMB open",
+  "entry_state": "New target, only the IP is known.",
+  "nodes": [
+    { "id": "s1", "state": "First move?", "choices": [
+      { "text": "Scan all TCP ports and detect services", "correct": true, "outcome": "Open: 445, 3389.", "next": "s2" },
+      { "text": "Log on via RDP with default passwords", "outcome": "Account locked – dead end." } ] },
+    { "id": "s2", "state": "Next?", "choices": [
+      { "text": "List shares anonymously (null session)", "correct": true, "outcome": "Share 'backups' is readable." },
+      { "text": "Launch an SMB exploit right away", "outcome": "The service crashes – dead end." } ] }
+  ] }
+```
 
 ## Bundles (several decks)
 
