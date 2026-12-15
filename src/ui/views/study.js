@@ -132,7 +132,7 @@ function finishSpelling() {
 
 function promptHtml(p, targetLang, deck) {
   if (p.kind === "situation") {
-    return `<div class="situation"><div class="sit-head"><span class="chip">${esc(stageLabel(deck, p.stage))}</span>${p.title && !p.blind ? `<span class="sit-title">${esc(p.title)}</span>` : ""}</div>
+    return `<div class="situation"><div class="sit-head"><span class="chip">${esc(stageLabel(deck, p.stage))}</span></div>
       <div class="sit-label">${t("playbook.situation")}</div><div class="sit-text">${esc(p.text)}</div>
       ${p.cloze ? `<div class="q-cloze">${esc(p.cloze)}</div>` : ""}</div>`;
   }

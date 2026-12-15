@@ -363,6 +363,7 @@ test("playbook: decision nodes and scenarios", async () => {
   assert.equal(l1.mode, "choice");
   assert.ok(l1.options.includes(smb.content.decision));
   assert.equal(l1.prompt.text, smb.content.state);
+  assert.equal(l1.prompt.title, undefined, "the title would give the move away");
 
   // Producing stage: strict typed answer with synonyms, quotes and dashes normalised.
   smb.progress.phase = 3;
